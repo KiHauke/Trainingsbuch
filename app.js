@@ -1,7 +1,7 @@
 /* Trainingsbuch – Offline-Fitness-App. Alle Daten bleiben im Browser des Geräts. */
 'use strict';
 
-const APP_VERSION = '1.0.13';
+const APP_VERSION = '1.0.15';
 const STORE_KEY = 'trainingsbuch.v1';
 const BACKUP_NAME = 'trainingsbuch-sicherung.json';
 const DAYS = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
@@ -150,24 +150,64 @@ function applyPlan(plan) {
 const GRUPPEN = ['Brust', 'Rücken', 'Schultern', 'Arme', 'Beine', 'Bauch', 'Sonstiges'];
 // Name, Gruppe, Art (g = Gewicht, k = Körpergewicht), Sätze, Wdh. von, bis, Steigerung kg, Pause s (0 = Standard), Aufwärmsätze
 const STD_UEBUNGEN = [
-  ['Bankdrücken', 'Brust', 'g', 3, 8, 10, 2.5, 150, 1], ['Schrägbankdrücken (KH)', 'Brust', 'g', 3, 10, 12, 2, 0, 0],
-  ['Butterfly (Maschine)', 'Brust', 'g', 3, 12, 15, 5, 90, 0], ['Dips', 'Brust', 'k', 3, 6, 12, 0, 0, 0], ['Liegestütze', 'Brust', 'k', 3, 10, 20, 0, 90, 0],
-  ['Klimmzüge', 'Rücken', 'k', 3, 6, 10, 0, 0, 0], ['Latzug', 'Rücken', 'g', 3, 10, 12, 5, 0, 0], ['Rudern am Kabel', 'Rücken', 'g', 3, 10, 12, 5, 0, 0],
-  ['Langhantelrudern', 'Rücken', 'g', 3, 8, 10, 2.5, 0, 1], ['Kreuzheben', 'Rücken', 'g', 3, 5, 6, 5, 180, 2],
-  ['Schulterdrücken (KH)', 'Schultern', 'g', 3, 8, 12, 2, 0, 0], ['Seitheben (KH)', 'Schultern', 'g', 3, 12, 15, 1, 60, 0], ['Face Pulls', 'Schultern', 'g', 3, 12, 15, 2.5, 60, 0],
-  ['Bizepscurls (KH)', 'Arme', 'g', 2, 10, 12, 1, 90, 0], ['Hammercurls (KH)', 'Arme', 'g', 3, 10, 12, 1, 90, 0],
-  ['Trizepsdrücken am Kabel', 'Arme', 'g', 3, 10, 12, 2.5, 90, 0], ['French Press (SZ)', 'Arme', 'g', 3, 8, 12, 2.5, 90, 0],
-  ['Kniebeugen', 'Beine', 'g', 3, 6, 8, 2.5, 180, 2], ['Beinpresse', 'Beine', 'g', 3, 10, 12, 10, 0, 1], ['Rumänisches Kreuzheben', 'Beine', 'g', 3, 8, 10, 2.5, 0, 0],
-  ['Ausfallschritte (KH)', 'Beine', 'g', 3, 10, 12, 2, 0, 0], ['Beinstrecker', 'Beine', 'g', 3, 10, 12, 5, 90, 0], ['Beinbeuger', 'Beine', 'g', 3, 10, 12, 5, 90, 0],
-  ['Wadenheben', 'Beine', 'g', 3, 12, 15, 5, 60, 0], ['Hip Thrust', 'Beine', 'g', 3, 8, 12, 5, 0, 0],
-  ['Crunches', 'Bauch', 'k', 2, 12, 20, 0, 60, 0], ['Beinheben hängend', 'Bauch', 'k', 3, 8, 15, 0, 60, 0], ['Cable Crunch', 'Bauch', 'g', 3, 12, 15, 5, 60, 0]
+  // Brust
+  ['Bankdrücken', 'Brust', 'g', 3, 8, 10, 2.5, 150, 1], ['Bankdrücken (KH)', 'Brust', 'g', 3, 8, 12, 2, 0, 1], ['Schrägbankdrücken (LH)', 'Brust', 'g', 3, 8, 10, 2.5, 150, 1],
+  ['Schrägbankdrücken (KH)', 'Brust', 'g', 3, 10, 12, 2, 0, 0], ['Negativbankdrücken', 'Brust', 'g', 3, 8, 10, 2.5, 0, 0], ['Bankdrücken (Multipresse)', 'Brust', 'g', 3, 8, 12, 2.5, 0, 1],
+  ['Brustpresse (Maschine)', 'Brust', 'g', 3, 10, 12, 5, 0, 0], ['Schrägbank-Brustpresse (Maschine)', 'Brust', 'g', 3, 10, 12, 5, 0, 0], ['Butterfly (Maschine)', 'Brust', 'g', 3, 12, 15, 5, 90, 0],
+  ['Fliegende (KH)', 'Brust', 'g', 3, 10, 12, 1, 90, 0], ['Cable Crossover', 'Brust', 'g', 3, 12, 15, 2.5, 60, 0], ['Kabelzug-Fliegende von unten', 'Brust', 'g', 3, 12, 15, 2.5, 60, 0],
+  ['Überzüge (KH)', 'Brust', 'g', 3, 10, 12, 2, 90, 0], ['Dips', 'Brust', 'k', 3, 6, 12, 0, 0, 0], ['Liegestütze', 'Brust', 'k', 3, 10, 20, 0, 90, 0],
+  // Rücken
+  ['Klimmzüge', 'Rücken', 'k', 3, 6, 10, 0, 0, 0], ['Klimmzüge im Untergriff', 'Rücken', 'k', 3, 6, 10, 0, 0, 0], ['Australian Pull-ups', 'Rücken', 'k', 3, 8, 15, 0, 90, 0],
+  ['Latzug', 'Rücken', 'g', 3, 10, 12, 5, 0, 0], ['Latzug eng (V-Griff)', 'Rücken', 'g', 3, 10, 12, 5, 0, 0], ['Latzug im Untergriff', 'Rücken', 'g', 3, 10, 12, 5, 0, 0],
+  ['Rudern am Kabel', 'Rücken', 'g', 3, 10, 12, 5, 0, 0], ['Rudermaschine', 'Rücken', 'g', 3, 10, 12, 5, 0, 0], ['Langhantelrudern', 'Rücken', 'g', 3, 8, 10, 2.5, 0, 1],
+  ['Pendlay-Rudern', 'Rücken', 'g', 3, 6, 8, 2.5, 150, 1], ['Kurzhantelrudern einarmig', 'Rücken', 'g', 3, 8, 12, 2, 0, 0], ['T-Bar-Rudern', 'Rücken', 'g', 3, 8, 10, 2.5, 0, 0],
+  ['Brustgestütztes Rudern (KH)', 'Rücken', 'g', 3, 10, 12, 2, 0, 0], ['Überzüge am Kabel', 'Rücken', 'g', 3, 12, 15, 2.5, 60, 0], ['Kreuzheben', 'Rücken', 'g', 3, 5, 6, 5, 180, 2],
+  ['Rückenstrecker (Hyperextensions)', 'Rücken', 'k', 3, 12, 15, 0, 60, 0], ['Shrugs (KH)', 'Rücken', 'g', 3, 10, 15, 2, 60, 0], ['Shrugs (LH)', 'Rücken', 'g', 3, 10, 15, 5, 60, 0],
+  // Schultern
+  ['Schulterdrücken (KH)', 'Schultern', 'g', 3, 8, 12, 2, 0, 0], ['Schulterdrücken (LH, stehend)', 'Schultern', 'g', 3, 6, 8, 2.5, 150, 1], ['Schulterpresse (Maschine)', 'Schultern', 'g', 3, 8, 12, 5, 0, 0],
+  ['Arnold Press', 'Schultern', 'g', 3, 8, 12, 2, 0, 0], ['Seitheben (KH)', 'Schultern', 'g', 3, 12, 15, 1, 60, 0], ['Seitheben am Kabel', 'Schultern', 'g', 3, 12, 15, 1.25, 60, 0],
+  ['Seitheben (Maschine)', 'Schultern', 'g', 3, 12, 15, 2.5, 60, 0], ['Frontheben (KH)', 'Schultern', 'g', 3, 10, 12, 1, 60, 0], ['Aufrechtes Rudern', 'Schultern', 'g', 3, 10, 12, 2.5, 90, 0],
+  ['Face Pulls', 'Schultern', 'g', 3, 12, 15, 2.5, 60, 0], ['Reverse Butterfly (Maschine)', 'Schultern', 'g', 3, 12, 15, 2.5, 60, 0], ['Vorgebeugtes Seitheben (KH)', 'Schultern', 'g', 3, 12, 15, 1, 60, 0],
+  ['Außenrotation am Kabel', 'Schultern', 'g', 2, 12, 15, 1.25, 60, 0],
+  // Arme: Bizeps, Trizeps, Unterarme
+  ['Bizepscurls (KH)', 'Arme', 'g', 2, 10, 12, 1, 90, 0], ['Langhantelcurls', 'Arme', 'g', 3, 8, 12, 2.5, 90, 0], ['SZ-Curls', 'Arme', 'g', 3, 8, 12, 2.5, 90, 0],
+  ['Hammercurls (KH)', 'Arme', 'g', 3, 10, 12, 1, 90, 0], ['Preacher Curls (SZ)', 'Arme', 'g', 3, 8, 12, 2.5, 90, 0], ['Preacher Curls (KH)', 'Arme', 'g', 3, 10, 12, 1, 90, 0],
+  ['Preacher Curls (Maschine)', 'Arme', 'g', 3, 10, 12, 2.5, 90, 0], ['Konzentrationscurls', 'Arme', 'g', 3, 10, 12, 1, 60, 0], ['Schrägbankcurls (KH)', 'Arme', 'g', 3, 10, 12, 1, 90, 0],
+  ['Spider Curls', 'Arme', 'g', 3, 10, 12, 1, 60, 0], ['Kabelcurls', 'Arme', 'g', 3, 10, 15, 2.5, 60, 0], ['Bayesian Curls (Kabel)', 'Arme', 'g', 3, 10, 12, 1.25, 60, 0],
+  ['Reverse Curls (SZ)', 'Arme', 'g', 3, 10, 12, 2.5, 60, 0], ['Trizepsdrücken am Kabel', 'Arme', 'g', 3, 10, 12, 2.5, 90, 0], ['Trizepsdrücken am Seil', 'Arme', 'g', 3, 10, 15, 2.5, 90, 0],
+  ['Überkopf-Trizepsstrecken am Kabel', 'Arme', 'g', 3, 10, 12, 2.5, 90, 0], ['Überkopf-Trizepsdrücken (KH)', 'Arme', 'g', 3, 10, 12, 2, 90, 0], ['French Press (SZ)', 'Arme', 'g', 3, 8, 12, 2.5, 90, 0],
+  ['Enges Bankdrücken', 'Arme', 'g', 3, 6, 10, 2.5, 120, 1], ['Trizeps-Kickbacks (KH)', 'Arme', 'g', 3, 12, 15, 1, 60, 0], ['Trizeps-Dips (Maschine)', 'Arme', 'g', 3, 10, 12, 5, 90, 0],
+  ['Bankdips', 'Arme', 'k', 3, 10, 15, 0, 60, 0], ['Handgelenkcurls', 'Arme', 'g', 2, 12, 20, 1, 60, 0], ['Reverse Handgelenkcurls', 'Arme', 'g', 2, 12, 20, 1, 60, 0],
+  // Beine und Po
+  ['Kniebeugen', 'Beine', 'g', 3, 6, 8, 2.5, 180, 2], ['Frontkniebeugen', 'Beine', 'g', 3, 6, 8, 2.5, 180, 1], ['Kniebeugen (Multipresse)', 'Beine', 'g', 3, 8, 12, 2.5, 120, 1],
+  ['Hackenschmidt-Kniebeugen', 'Beine', 'g', 3, 8, 12, 5, 120, 1], ['Goblet Squats', 'Beine', 'g', 3, 10, 12, 2, 90, 0], ['Beinpresse', 'Beine', 'g', 3, 10, 12, 10, 0, 1],
+  ['Bulgarian Split Squats (KH)', 'Beine', 'g', 3, 8, 12, 2, 90, 0], ['Ausfallschritte (KH)', 'Beine', 'g', 3, 10, 12, 2, 0, 0], ['Step-ups (KH)', 'Beine', 'g', 3, 10, 12, 2, 90, 0],
+  ['Beinstrecker', 'Beine', 'g', 3, 10, 12, 5, 90, 0], ['Beinbeuger', 'Beine', 'g', 3, 10, 12, 5, 90, 0], ['Beinbeuger sitzend', 'Beine', 'g', 3, 10, 12, 5, 90, 0],
+  ['Rumänisches Kreuzheben', 'Beine', 'g', 3, 8, 10, 2.5, 0, 0], ['Good Mornings', 'Beine', 'g', 3, 8, 12, 2.5, 90, 0], ['Hip Thrust', 'Beine', 'g', 3, 8, 12, 5, 0, 0],
+  ['Glute Bridge', 'Beine', 'k', 3, 12, 20, 0, 60, 0], ['Kickbacks am Kabel (Po)', 'Beine', 'g', 3, 12, 15, 2.5, 60, 0], ['Abduktoren (Maschine)', 'Beine', 'g', 3, 12, 15, 5, 60, 0],
+  ['Adduktoren (Maschine)', 'Beine', 'g', 3, 12, 15, 5, 60, 0], ['Wadenheben', 'Beine', 'g', 3, 12, 15, 5, 60, 0], ['Wadenheben sitzend', 'Beine', 'g', 3, 12, 15, 5, 60, 0],
+  // Bauch
+  ['Crunches', 'Bauch', 'k', 2, 12, 20, 0, 60, 0], ['Sit-ups', 'Bauch', 'k', 3, 12, 20, 0, 60, 0], ['Beinheben liegend', 'Bauch', 'k', 3, 12, 20, 0, 60, 0],
+  ['Beinheben hängend', 'Bauch', 'k', 3, 8, 15, 0, 60, 0], ['Russian Twists', 'Bauch', 'k', 3, 16, 30, 0, 60, 0], ['Ab Wheel Rollouts', 'Bauch', 'k', 3, 8, 15, 0, 60, 0],
+  ['Cable Crunch', 'Bauch', 'g', 3, 12, 15, 5, 60, 0], ['Bauchmaschine (Crunch)', 'Bauch', 'g', 3, 12, 15, 5, 60, 0], ['Woodchopper am Kabel', 'Bauch', 'g', 3, 12, 15, 2.5, 60, 0],
+  ['Pallof Press', 'Bauch', 'g', 3, 10, 12, 2.5, 60, 0],
+  // Sonstiges
+  ['Kettlebell Swings', 'Sonstiges', 'g', 3, 15, 20, 4, 60, 0]
 ];
+const LIB_VERSION = 2;
+const OLD_STD = new Set(['Bankdrücken', 'Schrägbankdrücken (KH)', 'Butterfly (Maschine)', 'Dips', 'Liegestütze', 'Klimmzüge', 'Latzug', 'Rudern am Kabel', 'Langhantelrudern', 'Kreuzheben', 'Schulterdrücken (KH)', 'Seitheben (KH)', 'Face Pulls', 'Bizepscurls (KH)', 'Hammercurls (KH)', 'Trizepsdrücken am Kabel', 'French Press (SZ)', 'Kniebeugen', 'Beinpresse', 'Rumänisches Kreuzheben', 'Ausfallschritte (KH)', 'Beinstrecker', 'Beinbeuger', 'Wadenheben', 'Hip Thrust', 'Crunches', 'Beinheben hängend', 'Cable Crunch']);
+const stdEntry = ([name, gruppe, a, saetze, wdhMin, wdhMax, steig, pause, warm]) => ({
+  id: uid(), name, gruppe, art: a === 'k' ? 'koerpergewicht' : 'gewicht', saetze, wdhMin, wdhMax,
+  steigerung: steig || 2.5, startGewicht: 0, aufwaermsaetze: warm, pause: pause || null, notiz: ''
+});
 function lib() {
-  if (!Array.isArray(D.library)) {
-    D.library = STD_UEBUNGEN.map(([name, gruppe, a, saetze, wdhMin, wdhMax, steig, pause, warm]) => ({
-      id: uid(), name, gruppe, art: a === 'k' ? 'koerpergewicht' : 'gewicht', saetze, wdhMin, wdhMax,
-      steigerung: steig || 2.5, startGewicht: 0, aufwaermsaetze: warm, pause: pause || null, notiz: ''
-    }));
+  if (!Array.isArray(D.library)) { D.library = STD_UEBUNGEN.map(stdEntry); D.libVersion = LIB_VERSION; }
+  if ((D.libVersion || 1) < LIB_VERSION) {
+    // Neue Standardübungen ergänzen, ohne eigene Änderungen oder gelöschte Übungen anzufassen
+    const have = new Set(D.library.map((x) => x.name.toLowerCase()));
+    const before = D.libVersion || 1;
+    STD_UEBUNGEN.forEach((u) => { if (!have.has(u[0].toLowerCase()) && !(before >= 1 && OLD_STD.has(u[0]))) D.library.push(stdEntry(u)); });
+    D.libVersion = LIB_VERSION; save();
   }
   if (D.plan) D.plan.trainings.forEach((t) => t.uebungen.forEach((u) => {
     if (!D.library.some((x) => x.name === u.name)) D.library.push(Object.assign({ id: uid(), gruppe: 'Sonstiges' }, u));
@@ -337,7 +377,7 @@ function buildExercise(def) {
   let hint = 'Erstes Mal: ' + cfg.saetze + ' × ' + cfg.wdhMin + '–' + cfg.wdhMax + (cfg.art === 'gewicht' && kg ? ' bei ' + fmtKg(kg) + ' kg' : '');
   if (lastWork.length) {
     const lastKg = Math.max(...lastWork.map((s) => s.kg || 0));
-    const allMax = lastWork.length >= cfg.saetze && lastWork.slice(0, cfg.saetze).every((s) => s.reps >= cfg.wdhMax);
+    const allMax = lastWork.length >= cfg.saetze && lastWork.slice(0, cfg.saetze).every((s) => s.reps >= cfg.wdhMax && (s.kg || 0) >= lastKg);
     if (allMax && cfg.art === 'gewicht') {
       kg = lastKg + cfg.steigerung;
       reps = Array(cfg.saetze).fill(cfg.wdhMin);
@@ -346,9 +386,12 @@ function buildExercise(def) {
       kg = lastKg;
       for (let i = 0; i < cfg.saetze; i++) {
         const prev = (lastWork[i] || lastWork[lastWork.length - 1]).reps;
-        reps.push(Math.min(cfg.wdhMax, Math.max(cfg.wdhMin, prev + (prev >= cfg.wdhMax ? 0 : 1))));
+        // Körpergewicht: einfach weiter steigern. Mit Gewicht: bis zur Obergrenze, danach kommt mehr Gewicht.
+        reps.push(cfg.art === 'koerpergewicht' ? Math.max(cfg.wdhMin, prev + 1) : Math.min(cfg.wdhMax, Math.max(cfg.wdhMin, prev + (prev >= cfg.wdhMax ? 0 : 1))));
       }
-      hint = 'Ziel: ' + cfg.saetze + ' × ' + cfg.wdhMin + '–' + cfg.wdhMax + (cfg.art === 'gewicht' ? ' bei ' + fmtKg(kg) + ' kg' : '') + ', je eine Wdh. mehr als letztes Mal';
+      hint = cfg.art === 'koerpergewicht'
+        ? 'Ziel: je eine Wdh. mehr als letztes Mal'
+        : 'Ziel: ' + fmtKg(kg) + ' kg, eine Wdh. mehr in jedem Satz unter ' + cfg.wdhMax + '. Schaffst du überall ' + cfg.wdhMax + ', kommt nächstes Mal mehr Gewicht.';
     }
   } else {
     reps = Array(cfg.saetze).fill(cfg.wdhMin);
@@ -379,7 +422,7 @@ function startTraining(t, schlaf, energie, tag) {
   };
   D.settings.naechstes = null;
   save();
-  ui.finishing = false; ui.saved = false; ui.stars = 0;
+  ui.finishing = false; ui.saved = false; ui.stars = 0; ui.sessNote = '';
   unlockAudio();
   requestWakeLock();
 }
@@ -427,7 +470,7 @@ function finishSession() {
   const exercises = a.exercises
     .map((e) => ({ name: e.name, art: e.art, sets: e.rows.filter((r) => r.done).map((r) => ({ kg: e.art === 'gewicht' ? r.kg : 0, reps: r.reps, warm: !!r.warm })) }))
     .filter((e) => e.sets.length);
-  const s = { id: a.id, trainingId: a.trainingId, trainingName: a.trainingName, start: a.start, end: Date.now(), schlaf: a.schlaf, energie: a.energie, tag: a.tag != null ? a.tag : null, sterne: ui.stars || null, exercises };
+  const s = { id: a.id, trainingId: a.trainingId, trainingName: a.trainingName, start: a.start, end: a.endAt || Date.now(), schlaf: a.schlaf, energie: a.energie, tag: a.tag != null ? a.tag : null, sterne: ui.stars || null, notiz: (ui.sessNote || '').trim() || null, exercises };
   const prs = findPRs(s);
   D.sessions.push(s);
   D.active = null;
@@ -650,7 +693,7 @@ function viewTabbar() {
 const fmtTime = (ts) => new Date(ts).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
 function sessionRow(s) {
   const tot = s.exercises.reduce((a, e) => a + e.sets.filter((x) => !x.warm).reduce((b, x) => b + x.kg * x.reps, 0), 0);
-  return '<button class="list-row row-btn press" data-act="open-session" data-id="' + esc(s.id) + '"><div class="grow"><div>' + esc(s.trainingId) + ' · ' + esc(s.trainingName) + (s.demo ? ' <span class="sub">· Beispiel</span>' : '') + '</div>' +
+  return '<button class="list-row row-btn press" data-act="open-session" data-id="' + esc(s.id) + '"><div class="grow"><div>' + esc(s.trainingId) + ' · ' + esc(s.trainingName) + (s.demo ? ' <span class="sub">· Beispiel</span>' : '') + (s.notiz ? ' <span class="sub">· Notiz</span>' : '') + '</div>' +
     '<div class="sub num">' + esc(fmtDate(s.start)) + ', ' + fmtTime(s.start) + ' · ' + fmtMin((s.end - s.start) / 1000) + '</div></div>' +
     '<div class="sub num" style="text-align:right;white-space:nowrap"><div>' + (tot ? fmtInt(tot) + ' kg' : '') + '</div><div' + (s.sterne ? ' aria-label="' + s.sterne + ' von 5 Sternen"' : '') + '>' + (s.sterne ? '★ ' + s.sterne : '') + '</div></div><span class="chev" aria-hidden="true">›</span></button>';
 }
@@ -681,6 +724,7 @@ function viewSessionSheet(head, id) {
   b += '<div class="card stats num"><div><div class="k">Dauer</div><div class="v">' + fmtMin((s.end - s.start) / 1000) + '</div></div><div><div class="k">Volumen</div><div class="v">' + fmtInt(vol) + ' kg</div></div><div><div class="k">Sätze</div><div class="v">' + sets + '</div></div></div>';
   const lvl = (v) => (v ? v + ' von 5' : '–');
   b += '<div class="card"><div class="list-row"><div class="grow">Bewertung</div><div style="color:#B07A00;letter-spacing:2px" aria-label="' + (s.sterne || 0) + ' von 5 Sternen">' + (s.sterne ? '★'.repeat(s.sterne) + '<span style="color:#C7C7CC">' + '★'.repeat(5 - s.sterne) + '</span>' : '–') + '</div></div><div class="list-row"><div class="grow">Schlaf</div><div class="num">' + lvl(s.schlaf) + '</div></div><div class="list-row"><div class="grow">Energie vorher</div><div class="num">' + lvl(s.energie) + '</div></div><div class="list-row"><div class="grow">Anstrengung des Tages</div><div class="num">' + lvl(s.tag) + '</div></div></div>';
+  if (s.notiz) b += '<div class="card pad"><div class="caps" style="margin-bottom:6px">Notiz</div><div style="white-space:pre-wrap">' + esc(s.notiz) + '</div></div>';
   s.exercises.forEach((e) => {
     const bw = e.art === 'koerpergewicht';
     const work = e.sets.filter((x) => !x.warm);
@@ -753,8 +797,10 @@ function viewWorkout() {
   h += '<div class="segments" style="grid-template-columns:repeat(' + a.exercises.length + ',minmax(0,1fr))">' + segs + '</div></div>';
   h += '<div class="card stats num"><div><div class="k">Dauer</div><div class="v" id="w-dur">' + fmtDur((Date.now() - a.start) / 1000) + '</div></div><div><div class="k">Volumen</div><div class="v">' + fmtInt(tot.vol) + ' kg</div></div><div><div class="k">Sätze</div><div class="v">' + tot.sets + '</div></div></div>';
   h += '<div class="ex-head"><div class="grow"><h1 class="title">' + esc(ex.name) + '</h1><div class="sub">' + (note ? 'Notiz: ' + esc(note) : '<button class="btn link" style="height:28px;padding:0" data-act="edit-note">Notiz hinzufügen</button>') + '</div></div><button class="icon-btn press" data-act="ex-menu" aria-label="Weitere Aktionen für ' + esc(ex.name) + '">' + ICON.dots + '</button></div>';
+  const canSkip = a.exercises.some((e, i) => i > a.cur && !exDone(e));
+  h += '<div class="ex-actions"><button class="chip press" data-act="swap-open">Tauschen</button><button class="chip press" data-act="order-open"' + (a.exercises.length > 1 ? '' : ' disabled') + '>Reihenfolge</button><button class="chip press" data-act="skip-ex"' + (canSkip ? '' : ' disabled') + '>Überspringen</button></div>';
   // Timer
-  h += '<div class="card timer idle" id="timer"><div class="timer-top"><div style="display:flex;align-items:baseline"><span class="caps" id="t-label">Pause</span><span class="timer-time num" id="t-time">' + fmtClock(pauseFor(ex)) + '</span></div><span class="sub num" id="t-total"></span></div><div class="bar"><div id="t-bar" style="width:0%"></div></div><div class="grid3"><button class="btn soft press" data-act="t-minus">−15 s</button><button class="btn soft press" data-act="t-plus">+15 s</button><button class="btn grey press" data-act="t-skip" style="font-size:14px">Überspringen</button></div></div>';
+  h += '<div class="card timer idle" id="timer"><div class="timer-top"><div style="display:flex;align-items:baseline"><span class="caps" id="t-label">Pause</span><span class="timer-time num" id="t-time">' + fmtClock(pauseFor(ex)) + '</span></div><span class="sub num" id="t-total"></span></div><div class="bar"><div id="t-bar" style="width:0%"></div></div><div class="grid3"><button class="btn soft press" data-act="t-minus">−15 s</button><button class="btn soft press" data-act="t-plus">+15 s</button><button class="btn grey press" data-act="t-skip" style="font-size:14px">Pause beenden</button></div></div>';
   // Tabelle
   let rows = '<div class="tr th' + (bw ? ' bw' : '') + '"><div class="caps">Satz</div><div class="caps">Vorher</div><div class="caps">' + (bw ? '' : 'kg') + '</div><div class="caps">Wdh.</div><div></div></div>';
   let workNo = 0;
@@ -805,10 +851,11 @@ function viewFinish() {
   }
   const a = A(), tot = sessionTotals(a.exercises);
   h += '<h1 class="large-title">Training beendet</h1>';
-  h += '<div class="card stats num"><div><div class="k">Dauer</div><div class="v">' + fmtDur((Date.now() - a.start) / 1000) + '</div></div><div><div class="k">Volumen</div><div class="v">' + fmtInt(tot.vol) + ' kg</div></div><div><div class="k">Sätze</div><div class="v">' + tot.sets + '</div></div></div>';
+  h += '<div class="card stats num"><div><div class="k">Dauer</div><div class="v">' + fmtDur(((a.endAt || Date.now()) - a.start) / 1000) + '</div></div><div><div class="k">Volumen</div><div class="v">' + fmtInt(tot.vol) + ' kg</div></div><div><div class="k">Sätze</div><div class="v">' + tot.sets + '</div></div></div>';
   h += '<div class="card pad" style="display:flex;flex-direction:column;gap:8px;align-items:center"><div class="headline">Wie war das Training?</div><div class="stars" role="group" aria-label="Bewertung">';
   for (let i = 1; i <= 5; i++) h += '<button class="press" data-act="star" data-n="' + i + '" aria-pressed="' + (ui.stars >= i) + '" aria-label="' + i + ' von 5 Sternen">' + ICON.star + '</button>';
   h += '</div></div>';
+  h += '<div class="card pad" style="display:flex;flex-direction:column;gap:8px"><label class="headline" for="in-sess-note">Notiz zum Training</label><textarea id="in-sess-note" class="field" style="min-height:96px" placeholder="Wie lief es, was war los, was willst du dir merken?">' + esc(ui.sessNote || '') + '</textarea></div>';
   h += '<button class="btn primary press" data-act="save-session"' + (ui.stars ? '' : ' disabled') + '>Training speichern</button>';
   h += '<button class="btn press" style="width:100%" data-act="back-to-workout">Zurück zum Training</button>';
   return h + '</div>';
@@ -828,6 +875,7 @@ function exerciseHistory(name) {
       maxKg: Math.max(...work.map((x) => x.kg)),
       maxReps: Math.max(...work.map((x) => x.reps)),
       e1rm: Math.max(...work.map((x) => e1rm(x.kg, x.reps))),
+      top: work.reduce((a, x) => (e1rm(x.kg, x.reps) > e1rm(a.kg, a.reps) ? x : a), work[0]),
       vol: work.reduce((a, x) => a + x.kg * x.reps, 0),
       reps: work.reduce((a, x) => a + x.reps, 0)
     });
@@ -842,13 +890,16 @@ function pearson(xs, ys) {
   if (!sxx || !syy) return null;
   return sxy / Math.sqrt(sxx * syy);
 }
+// Grobe Prüfung, ob r bei n Trainings schon mehr als Zufall ist (t-Test, etwa 5 %)
+function corrSure(r, n) { const df = n - 2; if (df < 1 || Math.abs(r) >= 1) return Math.abs(r) >= 1; return Math.abs(r) * Math.sqrt(df / (1 - r * r)) >= 1.96 + 2.5 / df; }
 function corrText(r) {
   const a = Math.abs(r);
   const s = a < 0.2 ? 'kaum ein' : a < 0.4 ? 'ein schwacher' : a < 0.6 ? 'ein mittlerer' : 'ein starker';
   return { word: s + (a < 0.2 ? '' : r > 0 ? ' positiver' : ' negativer') + ' Zusammenhang', a };
 }
 function weightOn(day) {
-  const ws = D.weights.filter((w) => w.date <= day).slice(-7);
+  const from = dayKey(new Date(day + 'T12:00').getTime() - 6 * 864e5);
+  const ws = D.weights.filter((w) => w.date <= day && w.date >= from);
   return ws.length ? ws.reduce((a, w) => a + w.kg, 0) / ws.length : null;
 }
 
@@ -903,7 +954,7 @@ function viewAnalyse() {
     // Rekorde
     let best = 0; const prs = [];
     hist.forEach((x) => { const m = bw ? x.maxReps : x.e1rm; if (m > best) { if (best > 0) prs.push(x); best = m; } });
-    h += '<div class="section-head"><span class="caps">Persönliche Rekorde</span></div><div class="card">' + (prs.length ? prs.slice(-6).reverse().map((x) => '<div class="list-row num"><div class="grow">' + esc(fmtDate(x.ts)) + '</div><div>' + (bw ? x.maxReps + ' Wdh.' : fmtKg(x.maxKg) + ' kg · 1RM ' + fmtKg(Math.round(x.e1rm * 10) / 10)) + '</div></div>').join('') : '<div class="list-row sub">Noch kein neuer Rekord seit dem ersten Training.</div>') + '</div>';
+    h += '<div class="section-head"><span class="caps">Persönliche Rekorde</span></div><div class="card">' + (prs.length ? prs.slice(-6).reverse().map((x) => '<div class="list-row num"><div class="grow">' + esc(fmtDate(x.ts)) + '</div><div>' + (bw ? x.maxReps + ' Wdh.' : fmtKg(x.top.kg) + ' kg × ' + x.top.reps + ' · 1RM ' + fmtKg(Math.round(x.e1rm * 10) / 10)) + '</div></div>').join('') : '<div class="list-row sub">Noch kein neuer Rekord seit dem ersten Training.</div>') + '</div>';
   }
   h += viewCorrelations();
   return h + '</div>';
@@ -935,7 +986,8 @@ function kraftIndex(filter) {
     names.forEach((n) => { if (perEx[n][w] != null) cur[n] = perEx[n][w]; else if (last[n] != null) cur[n] = last[n]; });
     if (i > 0) {
       const ch = names.filter((n) => last[n] != null && cur[n] != null).map((n) => cur[n] / last[n]);
-      if (ch.length) idx *= ch.reduce((a, b) => a + b, 0) / ch.length;
+      // geometrisches Mittel: +10 % und danach −9,1 % ergeben wieder genau 100, auch über mehrere Übungen
+      if (ch.length) idx *= Math.exp(ch.reduce((a, b) => a + Math.log(b), 0) / ch.length);
     }
     Object.assign(last, cur);
     pts.push({ x: w, y: Math.round(idx * 10) / 10 });
@@ -948,7 +1000,8 @@ function viewKraft() {
   if (all.pts.length < 2) return h + '<div class="card pad sub">Ab zwei Trainingswochen siehst du hier, wie sich deine Kraft über alle Übungen hinweg entwickelt.</div>';
   const fmtCh = (v) => (v > 0 ? '+' : v < 0 ? '−' : '±') + Math.abs(v).toLocaleString('de-DE', { maximumFractionDigits: 1, minimumFractionDigits: 1 }) + ' %';
   const first = all.pts[0].y, lastY = all.pts[all.pts.length - 1].y;
-  const ref4 = all.pts[Math.max(0, all.pts.length - 5)].y;
+  const lastX = all.pts[all.pts.length - 1].x;
+  const ref4 = ([...all.pts].reverse().find((p) => p.x <= lastX - 27 * 864e5) || all.pts[0]).y;
   h += '<div class="card pad" style="display:flex;flex-direction:column;gap:6px"><div style="display:flex;align-items:baseline;gap:10px"><span class="num" style="font-size:34px;font-weight:700;letter-spacing:-0.02em;color:' + (lastY >= first ? 'var(--accent)' : 'var(--warm)') + '">' + fmtCh(lastY / first * 100 - 100) + '</span><span class="sub">seit ' + esc(new Date(all.pts[0].x).toLocaleDateString('de-DE', { day: 'numeric', month: 'long' })) + '</span></div>' +
     '<div class="sub num">Letzte 4 Wochen: ' + fmtCh(lastY / ref4 * 100 - 100) + ' · aus ' + all.n + ' Übungen</div>' +
     (() => {
@@ -959,15 +1012,18 @@ function viewKraft() {
         const ws = D.weights.filter((w) => w.date >= from && w.date <= to);
         if (ws.length) wpts.push({ x: p.x, kg: ws.reduce((a, w) => a + w.kg, 0) / ws.length });
       });
-      const wIdx = wpts.length >= 2 ? wpts.map((p) => ({ x: p.x, y: Math.round(p.kg / wpts[0].kg * 1000) / 10 })) : [];
+      // Die Linie beginnt auf der Kraftlinie derselben Woche, damit beide ab dort vergleichbar sind
+      const kAt = (x) => all.pts.find((p) => p.x === x).y;
+      const wIdx = wpts.length >= 2 ? wpts.map((p) => ({ x: p.x, y: Math.round(kAt(wpts[0].x) * p.kg / wpts[0].kg * 10) / 10 })) : [];
       const show = wIdx.length > 0 && D.settings.kraftGewicht !== false;
-      let out = lineChart(all.pts, { label: show ? 'Kraftindex und Körpergewicht, Start jeweils 100' : 'Kraftindex über alle Übungen, Start 100', extra: show ? [{ pts: wIdx, color: '#A14800', dash: '5 4' }] : [] });
+      let out = lineChart(all.pts, { label: show ? 'Kraftindex und Körpergewicht, beide ab derselben Woche verglichen' : 'Kraftindex über alle Übungen, Start 100', extra: show ? [{ pts: wIdx, color: '#A14800', dash: '5 4' }] : [] });
       out += '<div class="legend"><span><i style="background:#0B4AA2"></i>Kraft</span>' + (show ? '<span><i class="dash"></i>Körpergewicht</span>' : '') + '</div>';
       if (wIdx.length) out += '<label class="list-row" style="padding:4px 0;border:none;min-height:44px"><span class="grow">Körpergewicht anzeigen</span><input type="checkbox" class="toggle" data-act="kraft-gewicht"' + (show ? ' checked' : '') + '></label>';
       if (show) {
-        const wCh = wIdx[wIdx.length - 1].y - 100;
-        const kFirst = all.pts.find((p) => p.x === wIdx[0].x).y, kLast = all.pts.find((p) => p.x === wIdx[wIdx.length - 1].x).y;
+        const wCh = (wpts[wpts.length - 1].kg / wpts[0].kg - 1) * 100;
+        const kFirst = kAt(wIdx[0].x), kLast = kAt(wIdx[wIdx.length - 1].x);
         const rel = (kLast / kFirst) / (wpts[wpts.length - 1].kg / wpts[0].kg) * 100 - 100;
+        out += '<div class="sub num">Kraft seit ' + esc(new Date(wpts[0].x).toLocaleDateString('de-DE', { day: 'numeric', month: 'long' })) + ': ' + fmtCh((kLast / kFirst - 1) * 100) + '</div>';
         out += '<div class="sub num">Körpergewicht im selben Zeitraum: ' + fmtCh(wCh) + ' (' + fmtKg(Math.round(wpts[0].kg * 10) / 10) + ' → ' + fmtKg(Math.round(wpts[wpts.length - 1].kg * 10) / 10) + ' kg)</div>';
         out += '<div class="sub num">Kraft pro kg Körpergewicht: <b style="color:' + (rel >= 0 ? 'var(--accent)' : 'var(--warm)') + '">' + fmtCh(rel) + '</b></div>';
       } else if (!wIdx.length) {
@@ -1011,8 +1067,9 @@ function leistungsIndex() {
   }));
   const ratios = {};
   Object.values(perEx).forEach((list) => list.forEach((p, i) => {
-    const nb = list.filter((q, j) => j !== i && Math.abs(j - i) <= 3);
-    if (nb.length < 2) return;
+    const k = Math.min(3, i, list.length - 1 - i);
+    if (k < 1) return; // gleich viele Trainings davor und danach, sonst verzerrt der Fortschritt den Vergleich
+    const nb = list.slice(i - k, i).concat(list.slice(i + 1, i + 1 + k));
     const base = nb.reduce((a, q) => a + q.m, 0) / nb.length;
     (ratios[p.si] = ratios[p.si] || []).push(p.m / base);
   }));
@@ -1034,7 +1091,7 @@ function viewTageszeit() {
   let h = '<div class="section-head"><span class="caps">Tageszeit</span></div><div class="card">';
   const pct = (g) => (g.cnt ? (g.sum / g.cnt - 1) * 100 : null);
   const fmtPct = (v) => (v > 0 ? '+' : v < 0 ? '−' : '±') + Math.abs(v).toLocaleString('de-DE', { maximumFractionDigits: 1, minimumFractionDigits: 1 }) + ' %';
-  const maxAbs = Math.max(3, ...used.map((g) => Math.abs(pct(g) || 0)));
+  const maxAbs = Math.max(3, ...used.filter((g) => g.cnt >= MIN_PRO_TAGESZEIT).map((g) => Math.abs(pct(g))));
   h += used.map((g) => {
     const p = pct(g), enough = g.cnt >= MIN_PRO_TAGESZEIT;
     const st = g.stars.length ? ' · Ø ' + (g.stars.reduce((a, b) => a + b, 0) / g.stars.length).toLocaleString('de-DE', { maximumFractionDigits: 1 }) + ' ★' : '';
@@ -1077,7 +1134,8 @@ function viewCorrelations() {
   add('Schlaf', (s) => s.schlaf);
   add('Energie vorher', (s) => s.energie);
   add('Anstrengung des Tages', (s) => s.tag);
-  add('Ruhetage davor', (s) => { const i = D.sessions.indexOf(s); return i > 0 ? Math.floor((s.start - D.sessions[i - 1].start) / 864e5) : null; });
+  const midnight = (ts) => { const d = new Date(ts); d.setHours(0, 0, 0, 0); return d.getTime(); };
+  add('Ruhetage davor', (s) => { const i = D.sessions.indexOf(s); return i > 0 ? Math.max(0, Math.round((midnight(s.start) - midnight(D.sessions[i - 1].start)) / 864e5) - 1) : null; });
   add('Trainingsdauer', (s) => (s.end - s.start) / 60000);
   add('Volumen', (s) => s.exercises.reduce((a, e) => a + e.sets.filter((x) => !x.warm).reduce((b, x) => b + x.kg * x.reps, 0), 0));
   add('Uhrzeit', (s) => new Date(s.start).getHours() + new Date(s.start).getMinutes() / 60);
@@ -1085,7 +1143,7 @@ function viewCorrelations() {
   pairs.sort((a, b) => Math.abs(b.r) - Math.abs(a.r));
   h += '<div class="card">' + pairs.map((p) => {
     const t = corrText(p.r);
-    return '<div class="list-row"><div class="grow"><div>' + esc(p.label) + ' und Bewertung</div><div class="sub">' + t.word + ' (r = ' + p.r.toLocaleString('de-DE', { maximumFractionDigits: 2 }) + ', ' + p.n + ' Trainings)</div></div><div style="width:60px" class="bar" aria-hidden="true"><div style="width:' + Math.round(t.a * 100) + '%;background:' + (p.r >= 0 ? '#0B4AA2' : '#A14800') + '"></div></div></div>';
+    return '<div class="list-row"><div class="grow"><div>' + esc(p.label) + ' und Bewertung</div><div class="sub">' + t.word + ' (r = ' + p.r.toLocaleString('de-DE', { maximumFractionDigits: 2 }) + ', ' + p.n + ' Trainings' + (t.a >= 0.2 && !corrSure(p.r, p.n) ? ', noch unsicher' : '') + ')</div></div><div style="width:60px" class="bar" aria-hidden="true"><div style="width:' + Math.round(t.a * 100) + '%;background:' + (p.r >= 0 ? '#0B4AA2' : '#A14800') + '"></div></div></div>';
   }).join('') + '</div>';
   // Kraft und Körpergewicht
   if (ui.analyseEx) {
@@ -1094,10 +1152,10 @@ function viewCorrelations() {
     hist.forEach((x) => { const w = weightOn(dayKey(x.ts)); if (w != null) { xs.push(w); ys.push(x.e1rm); } });
     if (xs.length >= MIN_KORRELATION) {
       const r = pearson(xs, ys);
-      if (r != null) h += '<div class="card pad"><div>Körpergewicht und Kraft bei ' + esc(ui.analyseEx) + '</div><div class="sub">' + corrText(r).word + ' (r = ' + r.toLocaleString('de-DE', { maximumFractionDigits: 2 }) + ')</div></div>';
+      if (r != null) h += '<div class="card pad"><div>Körpergewicht und Kraft bei ' + esc(ui.analyseEx) + '</div><div class="sub">' + corrText(r).word + ' (r = ' + r.toLocaleString('de-DE', { maximumFractionDigits: 2 }) + ', ' + xs.length + ' Trainings' + (Math.abs(r) >= 0.2 && !corrSure(r, xs.length) ? ', noch unsicher' : '') + ')</div></div>';
     }
   }
-  return h + '<div class="sub" style="padding:0 4px">Ein Zusammenhang zeigt, was oft gemeinsam auftritt. Er beweist nicht, dass das eine das andere verursacht.</div>';
+  return h + '<div class="sub" style="padding:0 4px">Ein Zusammenhang zeigt, was oft gemeinsam auftritt. Er beweist nicht, dass das eine das andere verursacht. „Noch unsicher“ heißt: Bei so wenigen Trainings kann das auch Zufall sein.</div>';
 }
 
 /* ---------- Gewicht ---------- */
@@ -1110,11 +1168,12 @@ function viewGewicht() {
   const val = todayEntry ? todayEntry.kg : lastKg;
   const avg7 = weightOn(today);
   const goal = D.settings.zielGewicht;
+  const cur = avg7 != null ? avg7 : ws.length ? lastKg : null; // ohne Werte der letzten 7 Tage zählt der letzte Eintrag
   const demo = hasDemo();
   let h = '<div class="screen"><h1 class="large-title">Gewicht</h1>';
   if (demo) h += '<div class="banner" style="background:var(--accent-soft);color:var(--accent-soft-text)"><span style="flex:1">Beispieldaten: Eintragen ist erst möglich, wenn du sie entfernt hast.</span><button class="btn press" data-act="demo-remove">Entfernen</button></div>';
   else h += '<div class="card stepper" style="padding:12px"><div class="caps">' + (todayEntry ? 'Heute eingetragen' : 'Heute') + '</div><div class="ctl"><button class="press" data-act="w-step" data-d="-0.1" aria-label="0,1 kg weniger">−</button><input id="in-weight" inputmode="decimal" aria-label="Körpergewicht in kg" value="' + fmtKg(val) + '"><button class="press" data-act="w-step" data-d="0.1" aria-label="0,1 kg mehr">+</button></div><button class="btn primary press" style="margin-top:8px" data-act="w-save">' + (todayEntry ? 'Wert ändern' : 'Speichern') + '</button></div>';
-  h += '<div class="kv num"><div class="card"><div class="caps">7-Tage-Schnitt</div><div class="v">' + (avg7 != null ? fmtKg(Math.round(avg7 * 10) / 10) + ' kg' : '–') + '</div></div><div class="card"><div class="caps">Ziel</div><div class="v">' + (goal ? fmtKg(goal) + ' kg' : '–') + '</div>' + (goal && avg7 != null ? '<div class="sub">noch ' + fmtKg(Math.round(Math.abs(avg7 - goal) * 10) / 10) + ' kg</div>' : '') + '</div></div>';
+  h += '<div class="kv num"><div class="card"><div class="caps">7-Tage-Schnitt</div><div class="v">' + (avg7 != null ? fmtKg(Math.round(avg7 * 10) / 10) + ' kg' : '–') + '</div></div><div class="card"><div class="caps">Ziel</div><div class="v">' + (goal ? fmtKg(goal) + ' kg' : '–') + '</div>' + (goal && cur != null ? '<div class="sub">' + (Math.abs(cur - goal) < 0.05 ? 'erreicht' : fmtKg(Math.round(Math.abs(cur - goal) * 10) / 10) + ' kg ' + (cur > goal ? 'über' : 'unter') + ' dem Ziel') + '</div>' : '') + '</div></div>';
   if (!ws.length) h += '<div class="card pad" style="display:flex;flex-direction:column;gap:10px"><div class="sub">Noch kein Verlauf. Zum Ausprobieren kannst du Beispieldaten laden und später wieder entfernen.</div>' + demoButton() + '</div>';
   if (ws.length) {
     const recent = ws.filter((w) => w.date >= dayKey(Date.now() - 90 * 864e5));
@@ -1150,18 +1209,15 @@ function viewSheet(enter) {
   } else if (s.type === 'ex-menu') {
     const ex = curEx();
     b = head(ex.name) + '<div class="card">' +
-      '<button class="list-row press" style="width:100%;border:none;background:none;text-align:left" data-act="swap-open">Übung tauschen</button>' +
-      '<button class="list-row press" style="width:100%;border:none;background:none;text-align:left;border-top:0.5px solid var(--line)" data-act="order-open">Reihenfolge ändern</button>' +
-      '<button class="list-row press" style="width:100%;border:none;background:none;text-align:left;border-top:0.5px solid var(--line)" data-act="edit-note">Notiz bearbeiten</button>' +
+      '<button class="list-row press" style="width:100%;border:none;background:none;text-align:left" data-act="edit-note">Notiz bearbeiten</button>' +
       '<button class="list-row press" style="width:100%;border:none;background:none;text-align:left;border-top:0.5px solid var(--line)" data-act="pause-open">Pause für diese Übung: ' + fmtClock(pauseFor(ex)) + '</button>' +
       '<button class="list-row press" style="width:100%;border:none;background:none;text-align:left;border-top:0.5px solid var(--line)" data-act="remove-set">Letzten offenen Satz entfernen</button>' +
-      '<button class="list-row press" style="width:100%;border:none;background:none;text-align:left;border-top:0.5px solid var(--line)" data-act="skip-ex">Übung überspringen</button>' +
       '</div><div class="card">' +
       '<button class="list-row press" style="width:100%;border:none;background:none;text-align:left" data-act="finish">Training beenden</button>' +
       '<button class="list-row press" style="width:100%;border:none;background:none;text-align:left;color:var(--danger);border-top:0.5px solid var(--line)" data-act="abort">Training abbrechen</button></div>';
   } else if (s.type === 'swap') {
     const inWorkout = new Set(A().exercises.map((e) => e.name));
-    b = head('Übung tauschen') + '<div class="sub" style="padding:0 4px">Alle Übungen aus deinem Übungsspeicher. Die aktuelle Übung wird ersetzt, schon erledigte Sätze bleiben gespeichert.</div>' + viewExList('swap', inWorkout).replace(/schon drin/g, 'im Training') +
+    b = head('Übung tauschen') + '<div class="sub" style="padding:0 4px">Gilt nur für dieses Training, dein Trainingsplan bleibt unverändert. Schon erledigte Sätze bleiben gespeichert.</div>' + viewExList('swap', inWorkout).replace(/schon drin/g, 'im Training') +
       '<div class="section-head" style="padding:0 4px"><span class="caps">Neue Übung</span></div><input id="in-custom" class="field" placeholder="Name der Übung" autocomplete="off"><div class="seg" role="group" aria-label="Art"><button data-act="swap-art" data-v="gewicht" aria-pressed="' + (s.art !== 'koerpergewicht') + '">Mit Gewicht</button><button data-act="swap-art" data-v="koerpergewicht" aria-pressed="' + (s.art === 'koerpergewicht') + '">Körpergewicht</button></div><button class="btn primary press" data-act="swap-custom">Anlegen und tauschen</button><div class="sub" style="padding:0 4px">Die neue Übung landet auch im Übungsspeicher.</div>';
   } else if (s.type === 'order') {
     const ex = A().exercises;
@@ -1270,6 +1326,12 @@ function setOffset(row, x, animate) {
   row.style.transition = animate && !reduceMotion() ? 'transform 380ms cubic-bezier(.2,.9,.25,1)' : 'none';
   row.style.transform = x ? 'translateX(' + x + 'px)' : '';
   row.dataset.off = x;
+  // Der rote Knopf ist nur sichtbar, solange die Zeile verschoben ist (sonst blitzt er beim Einblenden einer Zeile durch)
+  const box = row.parentElement;
+  clearTimeout(box._hide);
+  if (x) box.classList.add('open');
+  else if (animate && !reduceMotion()) box._hide = setTimeout(() => { if (!+row.dataset.off) box.classList.remove('open'); }, 400);
+  else box.classList.remove('open');
 }
 function closeSwipes(except) {
   document.querySelectorAll('.swipe > .tr[data-off]').forEach((r) => { if (r !== except && +r.dataset.off) setOffset(r, 0, true); });
@@ -1400,7 +1462,7 @@ document.addEventListener('click', (ev) => {
       save(); tick(); return;
     case 't-skip': A().timer = null; save(); tick(); return;
     case 'ex-menu': readInputsIntoRow(); save(); ui.sheet = { type: 'ex-menu' }; render(); return;
-    case 'swap-open': ui.sheet = { type: 'swap', art: 'gewicht' }; render(); return;
+    case 'swap-open': readInputsIntoRow(); save(); ui.sheet = { type: 'swap', art: 'gewicht' }; render(); return;
     case 'swap-art': ui.sheet.art = d.v; { const v = $('#in-custom') ? $('#in-custom').value : ''; render(); if ($('#in-custom')) $('#in-custom').value = v; } return;
     case 'swap': case 'swap-custom': {
       let def;
@@ -1423,7 +1485,7 @@ document.addEventListener('click', (ev) => {
       else a.exercises[a.cur] = neu;
       a.timer = null; ui.sheet = null; save(); render(); toast('Getauscht: ' + neu.name); return;
     }
-    case 'order-open': ui.sheet = { type: 'order' }; render(); return;
+    case 'order-open': readInputsIntoRow(); save(); ui.sheet = { type: 'order' }; render(); return;
     case 'move': {
       const a = A(), i = +d.i, j = i + +d.d; if (j < 0 || j >= a.exercises.length) return;
       const curId = curEx().id;
@@ -1443,13 +1505,14 @@ document.addEventListener('click', (ev) => {
       ex.rows.splice(k, 1); ui.sheet = null; save(); render(); return;
     }
     case 'skip-ex': {
+      readInputsIntoRow();
       const a = A(); const n = a.exercises.findIndex((e, i) => i > a.cur && !exDone(e));
       ui.sheet = null;
       if (n < 0) { toast('Das ist die letzte offene Übung'); render(); return; }
       a.cur = n; a.timer = null; save(); render(); return;
     }
-    case 'finish': readInputsIntoRow(); ui.sheet = null; ui.finishing = true; ui.stars = 0; save(); render(); window.scrollTo(0, 0); return;
-    case 'back-to-workout': ui.finishing = false; render(); return;
+    case 'finish': readInputsIntoRow(); if (!A().endAt) A().endAt = Date.now(); ui.sheet = null; ui.finishing = true; ui.stars = 0; save(); render(); window.scrollTo(0, 0); return;
+    case 'back-to-workout': delete A().endAt; save(); ui.finishing = false; render(); return;
     case 'abort':
       ask('Training abbrechen? Die Sätze dieses Trainings werden nicht gespeichert.', 'Abbrechen', { danger: true, cancel: 'Weiter trainieren' })
         .then((ok) => { if (ok) { D.active = null; ui.sheet = null; save(); releaseWakeLock(); render(); } });
@@ -1500,7 +1563,7 @@ document.addEventListener('change', (ev) => {
   else if (act === 'kraft-gewicht') { D.settings.kraftGewicht = el.checked; save(); render(); }
   else if (el.id === 'in-kg' || el.id === 'in-reps') { readInputsIntoRow(); save(); render(); }
 });
-document.addEventListener('input', (ev) => { if (ev.target.id === 'ex-q') filterExList(ev.target.value); });
+document.addEventListener('input', (ev) => { if (ev.target.id === 'ex-q') filterExList(ev.target.value); else if (ev.target.id === 'in-sess-note') ui.sessNote = ev.target.value; });
 document.addEventListener('keydown', (ev) => {
   if (ev.key === 'Enter' && (ev.target.id === 'in-kg' || ev.target.id === 'in-reps')) ev.target.blur();
   if (ev.key === 'Escape' && ui.sheet) { ui.sheet = null; render(); }

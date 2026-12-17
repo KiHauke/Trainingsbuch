@@ -99,6 +99,9 @@ h1, h2, h3 { margin: 0; }
 
 .ex-head { display: flex; align-items: flex-start; gap: 8px; }
 .ex-head .grow { flex: 1; min-width: 0; }
+.ex-actions { display: flex; gap: 8px; margin-top: -4px; }
+.ex-actions .chip { flex: 1; justify-content: center; height: 36px; color: var(--accent); }
+.ex-actions .chip:disabled { color: var(--text-3, #8E8E93); opacity: .6; }
 
 /* Timer */
 .timer { padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; }
@@ -131,6 +134,7 @@ h1, h2, h3 { margin: 0; }
 .sets .swipe { position: relative; overflow: hidden; border-top: 0.5px solid var(--line); }
 .sets .swipe > .tr { position: relative; border-top: none; background: var(--card); touch-action: pan-y; }
 .sets .swipe > .tr.done { background: var(--row-done); }
+.swipe:not(.open) > .swipe-del { visibility: hidden; }
 .swipe-del { position: absolute; top: 0; right: 0; bottom: 0; width: 88px; border: none; background: var(--danger); color: #fff; font-size: 15px; font-weight: 600; }
 .add-set { width: 100%; height: 42px; border: none; border-top: 0.5px solid var(--line); background: var(--card); color: var(--accent); font-size: 15px; font-weight: 600; }
 .row-in { animation: rowIn 380ms var(--spring); }
