@@ -1,7 +1,7 @@
 /* Trainingsbuch – Offline-Fitness-App. Alle Daten bleiben im Browser des Geräts. */
 'use strict';
 
-const APP_VERSION = '1.0.3';
+const APP_VERSION = '1.0.4';
 const STORE_KEY = 'trainingsbuch.v1';
 const BACKUP_NAME = 'trainingsbuch-sicherung.json';
 const DAYS = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
@@ -431,7 +431,11 @@ function makeDemo() {
   return { sessions, weights };
 }
 const hasDemo = () => D.sessions.some((s) => s.demo) || D.weights.some((w) => w.demo);
+const hasOwnData = () => !!D.active || D.sessions.some((s) => !s.demo) || D.weights.some((w) => !w.demo);
+// Schutz: Beispieldaten und eigene Daten werden nie gemischt
+function blockedByDemo() { if (!hasDemo()) return false; info('Solange Beispieldaten geladen sind, kannst du nichts Eigenes eintragen. Entferne sie zuerst, auf der Startseite oder in den Einstellungen.'); return true; }
 async function loadDemo() {
+  if (hasOwnData()) { info('Du hast schon eigene Trainings oder Gewichtswerte. Damit nichts vermischt wird, lassen sich Beispieldaten nur in eine leere App laden.'); return; }
   if (!D.plan) {
     try { const r = await fetch('beispielplan.json', { cache: 'no-cache' }); applyPlan(normalizePlan(await r.json())); } catch (e) { info('Ohne Plan gibt es keine Beispieldaten.'); return; }
   }
@@ -451,7 +455,9 @@ function removeDemo(silent) {
   save();
   if (!silent) { render(); toast('Beispieldaten entfernt'); }
 }
-const demoButton = () => '<button class="btn soft press" style="width:100%" data-act="demo-load">Beispieldaten laden</button>';
+const demoButton = () => hasOwnData()
+  ? '<button class="btn soft" style="width:100%" disabled>Beispieldaten laden</button><div class="sub">Nicht möglich, weil schon eigene Daten da sind.</div>'
+  : '<button class="btn soft press" style="width:100%" data-act="demo-load">Beispieldaten laden</button>';
 
 /* ---------- Darstellung ---------- */
 
@@ -497,24 +503,32 @@ function viewHome() {
   let h = '<div class="screen"><div class="section-head" style="padding:0 0 4px"><h1 class="large-title">Training</h1><button class="icon-btn press" data-act="open-settings" aria-label="Einstellungen">' + ICON.gear + '</button></div>';
   const realSessions = D.sessions.filter((s) => !s.demo).length;
   if (hasDemo()) {
-    h += '<div class="banner" style="background:var(--accent-soft);color:var(--accent-soft-text)"><span style="flex:1">Du siehst Beispieldaten. Deine eigenen Trainings bleiben beim Entfernen erhalten.</span><button class="btn press" data-act="demo-remove">Entfernen</button></div>';
+    h += '<div class="banner" style="background:var(--accent-soft);color:var(--accent-soft-text)"><span style="flex:1">Du siehst Beispieldaten. Eigene Trainings und Werte kannst du erst nach dem Entfernen eintragen.</span><button class="btn press" data-act="demo-remove">Entfernen</button></div>';
   } else if (D.lastBackup == null ? realSessions >= 1 : Date.now() - D.lastBackup > 7 * 864e5 && realSessions) {
     h += '<div class="banner"><span style="flex:1">Deine letzte Sicherung ist über eine Woche her.</span><button class="btn soft press" data-act="backup">Sichern</button></div>';
   }
   if (!D.plan) {
-    h += '<div class="card pad" style="display:flex;flex-direction:column;gap:10px"><div class="headline">Noch kein Trainingsplan</div><div class="sub">Importiere deinen Plan als Datei oder starte mit dem Beispielplan.</div><button class="btn primary press" data-act="sample-plan">Beispielplan laden</button><label class="btn grey press" style="width:100%">Plan importieren<input type="file" accept=".json,application/json" data-act="import-plan" class="hidden"></label></div>';
-    return h + viewDays30() + '</div>';
+    h += '<div style="flex:1;min-height:calc(100vh - 240px);display:flex;align-items:center"><div class="card" style="width:100%;padding:24px 18px;display:flex;flex-direction:column;gap:12px;align-items:center;text-align:center">' +
+      '<div style="width:64px;height:64px;border-radius:16px;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center">' + ICON.dumbbell + '</div>' +
+      '<div class="title">Willkommen</div><div class="sub" style="max-width:300px">Importiere deinen Trainingsplan, oder schau dir die App erst mit Beispieldaten an.</div>' +
+      '<label class="btn primary press" style="margin-top:6px">Trainingsplan importieren<input type="file" accept=".json,application/json" data-act="import-plan" class="hidden"></label>' +
+      '<button class="btn soft press" style="width:100%;height:52px;border-radius:12px;font-size:17px" data-act="demo-load">Beispieldaten laden</button>' +
+      '<button class="btn link press" data-act="sample-plan-empty">Ohne Daten mit dem Beispielplan starten</button></div></div>';
+    return h + '</div>';
   }
+  const demo = hasDemo();
   const t = nextTraining();
   if (t) {
     const list = t.uebungen.map((u) => '<div class="list-row"><div class="grow"><div>' + esc(u.name) + '</div><div class="sub num">' + u.saetze + ' × ' + u.wdhMin + '–' + u.wdhMax + (u.art === 'koerpergewicht' ? ' · Körpergewicht' : '') + '</div></div></div>').join('');
     h += '<div class="section-head"><span class="caps">' + (D.settings.modus === 'wochentage' ? 'Heute' : 'Als Nächstes') + '</span></div>';
-    h += '<div class="card"><div style="padding:14px 14px 6px"><div class="title">' + esc(t.id) + ' · ' + esc(t.name) + '</div><div class="sub">' + t.uebungen.length + ' Übungen</div></div>' + list + '<div style="padding:12px 14px 14px"><button class="btn primary press" data-act="start" data-id="' + esc(t.id) + '">Training starten</button></div></div>';
+    h += '<div class="card"><div style="padding:14px 14px 6px"><div class="title">' + esc(t.id) + ' · ' + esc(t.name) + '</div><div class="sub">' + t.uebungen.length + ' Übungen</div></div>' + list + '<div style="padding:12px 14px 14px">' + (demo
+      ? '<button class="btn primary" disabled>Training starten</button><div class="sub" style="margin-top:8px">Mit Beispieldaten kannst du kein eigenes Training starten. Entferne sie zuerst.</div>'
+      : '<button class="btn primary press" data-act="start" data-id="' + esc(t.id) + '">Training starten</button>') + '</div></div>';
   } else {
     h += '<div class="card pad"><div class="headline">Heute ist kein Training geplant</div><div class="sub">Du kannst trotzdem eins starten.</div></div>';
   }
   const others = D.plan.trainings.filter((x) => !t || x.id !== t.id);
-  if (others.length) {
+  if (others.length && !demo) {
     h += '<div class="section-head"><span class="caps">Anderes Training</span></div><div class="chips">' + others.map((x) => '<button class="chip press" data-act="start" data-id="' + esc(x.id) + '">' + esc(x.id) + ' · ' + esc(x.name) + '</button>').join('') + '</div>';
   }
   h += viewDays30();
@@ -735,8 +749,10 @@ function viewGewicht() {
   const val = todayEntry ? todayEntry.kg : lastKg;
   const avg7 = weightOn(today);
   const goal = D.settings.zielGewicht;
+  const demo = hasDemo();
   let h = '<div class="screen"><h1 class="large-title">Gewicht</h1>';
-  h += '<div class="card stepper" style="padding:12px"><div class="caps">' + (todayEntry ? 'Heute eingetragen' : 'Heute') + '</div><div class="ctl"><button class="press" data-act="w-step" data-d="-0.1" aria-label="0,1 kg weniger">−</button><input id="in-weight" inputmode="decimal" aria-label="Körpergewicht in kg" value="' + fmtKg(val) + '"><button class="press" data-act="w-step" data-d="0.1" aria-label="0,1 kg mehr">+</button></div><button class="btn primary press" style="margin-top:8px" data-act="w-save">' + (todayEntry ? 'Wert ändern' : 'Speichern') + '</button></div>';
+  if (demo) h += '<div class="banner" style="background:var(--accent-soft);color:var(--accent-soft-text)"><span style="flex:1">Beispieldaten: Eintragen ist erst möglich, wenn du sie entfernt hast.</span><button class="btn press" data-act="demo-remove">Entfernen</button></div>';
+  else h += '<div class="card stepper" style="padding:12px"><div class="caps">' + (todayEntry ? 'Heute eingetragen' : 'Heute') + '</div><div class="ctl"><button class="press" data-act="w-step" data-d="-0.1" aria-label="0,1 kg weniger">−</button><input id="in-weight" inputmode="decimal" aria-label="Körpergewicht in kg" value="' + fmtKg(val) + '"><button class="press" data-act="w-step" data-d="0.1" aria-label="0,1 kg mehr">+</button></div><button class="btn primary press" style="margin-top:8px" data-act="w-save">' + (todayEntry ? 'Wert ändern' : 'Speichern') + '</button></div>';
   h += '<div class="kv num"><div class="card"><div class="caps">7-Tage-Schnitt</div><div class="v">' + (avg7 != null ? fmtKg(Math.round(avg7 * 10) / 10) + ' kg' : '–') + '</div></div><div class="card"><div class="caps">Ziel</div><div class="v">' + (goal ? fmtKg(goal) + ' kg' : '–') + '</div>' + (goal && avg7 != null ? '<div class="sub">noch ' + fmtKg(Math.round(Math.abs(avg7 - goal) * 10) / 10) + ' kg</div>' : '') + '</div></div>';
   if (!ws.length) h += '<div class="card pad" style="display:flex;flex-direction:column;gap:10px"><div class="sub">Noch kein Verlauf. Zum Ausprobieren kannst du Beispieldaten laden und später wieder entfernen.</div>' + demoButton() + '</div>';
   if (ws.length) {
@@ -745,9 +761,9 @@ function viewGewicht() {
     const line = recent.map((w) => ({ x: new Date(w.date + 'T12:00').getTime(), y: Math.round(weightOn(w.date) * 100) / 100 }));
     h += '<div class="card pad"><div class="headline">Letzte 90 Tage</div><div class="sub">Punkte: Tageswerte · Linie: 7-Tage-Schnitt' + (goal ? ' · gestrichelt: Ziel' : '') + '</div>' + lineChart(pts, { dots: true, line, goal, label: 'Körpergewicht' }) + '</div>';
   }
-  h += '<div class="card pad" style="display:flex;gap:8px;align-items:center"><label for="in-goal" class="grow" style="flex:1">Zielgewicht (kg)</label><input id="in-goal" class="field num" style="width:110px;text-align:right" inputmode="decimal" value="' + (goal ? fmtKg(goal) : '') + '" placeholder="z. B. 80"><button class="btn soft press" data-act="goal-save">Setzen</button></div>';
+  if (!demo) h += '<div class="card pad" style="display:flex;gap:8px;align-items:center"><label for="in-goal" class="grow" style="flex:1">Zielgewicht (kg)</label><input id="in-goal" class="field num" style="width:110px;text-align:right" inputmode="decimal" value="' + (goal ? fmtKg(goal) : '') + '" placeholder="z. B. 80"><button class="btn soft press" data-act="goal-save">Setzen</button></div>';
   if (ws.length) {
-    h += '<div class="section-head"><span class="caps">Einträge</span></div><div class="card">' + ws.slice(-10).reverse().map((w) => '<div class="list-row num"><div class="grow">' + esc(fmtDate(w.date + 'T12:00')) + '</div><div>' + fmtKg(w.kg) + ' kg</div><button class="btn link danger" data-act="w-del" data-date="' + w.date + '" aria-label="Eintrag vom ' + esc(fmtDate(w.date + 'T12:00')) + ' löschen">Löschen</button></div>').join('') + '</div>';
+    h += '<div class="section-head"><span class="caps">Einträge</span></div><div class="card">' + ws.slice(-10).reverse().map((w) => '<div class="list-row num"><div class="grow">' + esc(fmtDate(w.date + 'T12:00')) + '</div><div>' + fmtKg(w.kg) + ' kg</div><button class="btn link danger' + (demo ? ' hidden' : '') + '" data-act="w-del" data-date="' + w.date + '" aria-label="Eintrag vom ' + esc(fmtDate(w.date + 'T12:00')) + ' löschen">Löschen</button></div>').join('') + '</div>';
   }
   return h + '</div>';
 }
@@ -798,7 +814,9 @@ function viewSheet(enter) {
 function viewSettings(head) {
   const st = D.settings;
   let b = head('Einstellungen');
-  b += '<div class="section-head" style="padding:0 4px"><span class="caps">Trainingsplan</span></div><div class="card pad" style="display:flex;flex-direction:column;gap:10px"><div class="headline">' + (D.plan ? esc(D.plan.name) : 'Kein Plan') + '</div>' + (D.plan ? '<div class="sub">' + D.plan.trainings.map((t) => esc(t.id) + ' · ' + esc(t.name)).join(', ') + '</div>' : '') + '<label class="btn soft press" style="width:100%">Plan importieren (.json)<input type="file" accept=".json,application/json" data-act="import-plan" class="hidden"></label><button class="btn grey press" style="width:100%" data-act="sample-plan">Beispielplan laden</button></div>';
+  b += '<div class="section-head" style="padding:0 4px"><span class="caps">Trainingsplan</span></div><div class="card pad" style="display:flex;flex-direction:column;gap:10px"><div class="headline">' + (D.plan ? esc(D.plan.name) : 'Kein Plan') + '</div>' + (D.plan ? '<div class="sub">' + D.plan.trainings.map((t) => esc(t.id) + ' · ' + esc(t.name)).join(', ') + '</div>' : '') + (hasDemo()
+    ? '<div class="sub">Solange Beispieldaten geladen sind, lässt sich kein eigener Plan importieren.</div>'
+    : '<label class="btn soft press" style="width:100%">Plan importieren (.json)<input type="file" accept=".json,application/json" data-act="import-plan" class="hidden"></label><button class="btn grey press" style="width:100%" data-act="sample-plan">Beispielplan laden</button>') + '</div>';
   if (D.plan) {
     b += '<div class="section-head" style="padding:0 4px"><span class="caps">Ablauf</span></div><div class="card pad" style="display:flex;flex-direction:column;gap:10px"><div class="seg" role="group" aria-label="Ablauf"><button data-act="modus" data-v="reihenfolge" aria-pressed="' + (st.modus === 'reihenfolge') + '">Reihenfolge</button><button data-act="modus" data-v="wochentage" aria-pressed="' + (st.modus === 'wochentage') + '">Wochentage</button></div>';
     if (st.modus === 'reihenfolge') {
@@ -812,7 +830,7 @@ function viewSettings(head) {
   b += '<div class="section-head" style="padding:0 4px"><span class="caps">Pause</span></div><div class="card"><div class="list-row"><div class="grow">Standardpause</div><button class="icon-btn press" style="background:var(--bg)" data-act="def-pause" data-d="-15" aria-label="15 Sekunden weniger">−</button><span class="num headline" style="min-width:48px;text-align:center">' + fmtClock(st.pauseSek) + '</span><button class="icon-btn press" style="background:var(--bg)" data-act="def-pause" data-d="15" aria-label="15 Sekunden mehr">+</button></div><label class="list-row"><span class="grow">Ton am Ende der Pause</span><input type="checkbox" class="toggle" data-act="ton"' + (st.ton ? ' checked' : '') + '></label><div class="list-row"><button class="btn link press" style="padding:0" data-act="test-ton">Ton testen</button></div></div>';
   b += '<div class="sub" style="padding:0 4px">Der Ton kommt nur, solange die App offen ist. Während des Trainings bleibt der Bildschirm deshalb an.</div>';
   b += '<div class="section-head" style="padding:0 4px"><span class="caps">Sicherung</span></div><div class="card pad" style="display:flex;flex-direction:column;gap:10px"><div class="sub">Letzte Sicherung: ' + (D.lastBackup ? esc(new Date(D.lastBackup).toLocaleString('de-DE')) : 'noch keine') + '</div><button class="btn primary press" data-act="backup">Sicherung erstellen</button><label class="btn grey press" style="width:100%">Sicherung einspielen<input type="file" accept=".json,application/json" data-act="import-backup" class="hidden"></label></div>';
-  b += '<div class="section-head" style="padding:0 4px"><span class="caps">Beispieldaten</span></div><div class="card pad" style="display:flex;flex-direction:column;gap:10px"><div class="sub">Rund 10 Wochen Trainings und Gewichtswerte zum Ausprobieren. Sie lassen sich jederzeit entfernen, deine eigenen Daten bleiben dabei erhalten.</div>' + (hasDemo() ? '<button class="btn grey press danger" style="width:100%" data-act="demo-remove">Beispieldaten entfernen</button>' : demoButton()) + '</div>';
+  b += '<div class="section-head" style="padding:0 4px"><span class="caps">Beispieldaten</span></div><div class="card pad" style="display:flex;flex-direction:column;gap:10px"><div class="sub">Rund 10 Wochen Trainings und Gewichtswerte zum Ausprobieren. Beispieldaten und eigene Daten werden nie gemischt: Laden geht nur in eine leere App, Eintragen erst nach dem Entfernen.</div>' + (hasDemo() ? '<button class="btn grey press danger" style="width:100%" data-act="demo-remove">Beispieldaten entfernen</button>' : demoButton()) + '</div>';
   b += '<div class="card"><button class="list-row press" style="width:100%;border:none;background:none;color:var(--danger);text-align:left" data-act="wipe">Alle Daten löschen</button></div><div class="sub" style="text-align:center">Trainingsbuch ' + APP_VERSION + ' · Deine Daten bleiben nur auf diesem Gerät.</div>';
   return b;
 }
@@ -872,11 +890,14 @@ document.addEventListener('click', (ev) => {
     case 'tab': readInputsIntoRow(); ui.tab = d.id; ui.sheet = null; render(); window.scrollTo(0, 0); return;
     case 'close': ui.sheet = null; render(); return;
     case 'open-settings': ui.sheet = { type: 'settings' }; render(); return;
+    case 'sample-plan-empty': ui.sheet = null; loadSamplePlan(); return;
     case 'sample-plan':
+      if (blockedByDemo()) return;
       (D.plan ? ask('Beispielplan laden? Dein jetziger Plan wird ersetzt, deine Trainings bleiben.', 'Laden') : Promise.resolve(true))
         .then((ok) => { if (ok) { ui.sheet = null; loadSamplePlan(); } });
       return;
     case 'start': {
+      if (blockedByDemo()) return;
       const t = trainingById(d.id); if (!t) return;
       unlockAudio();
       ui.sheet = { type: 'checkin', trainingId: t.id, schlaf: null, energie: null }; render(); return;
@@ -977,18 +998,19 @@ document.addEventListener('click', (ev) => {
     case 'done': ui.saved = false; ui.prs = null; render(); window.scrollTo(0, 0); return;
     case 'backup': exportBackup(); return;
     case 'demo-load': loadDemo(); return;
-    case 'demo-remove': ask('Beispieldaten entfernen? Deine eigenen Trainings und Gewichtswerte bleiben erhalten.', 'Entfernen', { danger: true }).then((ok) => { if (ok) removeDemo(); }); return;
+    case 'demo-remove': ask('Beispieldaten entfernen? Der Beispielplan bleibt, damit du direkt loslegen kannst. Du kannst aber auch deinen eigenen Plan importieren.', 'Entfernen', { danger: true }).then((ok) => { if (ok) removeDemo(); }); return;
     case 'analyse-ex': return;
     case 'w-step': { const inp = $('#in-weight'); const v = parseNum(inp.value) ?? 75; inp.value = fmtKg(Math.max(0, Math.round((v + parseFloat(d.d)) * 10) / 10)); return; }
     case 'w-save': {
+      if (blockedByDemo()) return;
       const v = parseNum($('#in-weight').value);
       if (v == null || v < 20 || v > 400) { toast('Bitte ein gültiges Gewicht eingeben'); return; }
       const today = dayKey(Date.now()); D.weights = D.weights.filter((w) => w.date !== today);
       D.weights.push({ date: today, kg: Math.round(v * 10) / 10 }); D.weights.sort((a, b) => (a.date < b.date ? -1 : 1));
       save(); render(); toast('Gewicht gespeichert'); return;
     }
-    case 'w-del': ask('Eintrag löschen?', 'Löschen', { danger: true }).then((ok) => { if (ok) { D.weights = D.weights.filter((w) => w.date !== d.date); save(); render(); } }); return;
-    case 'goal-save': { const v = parseNum($('#in-goal').value); D.settings.zielGewicht = v && v > 20 ? v : null; save(); render(); toast(v ? 'Ziel gespeichert' : 'Ziel entfernt'); return; }
+    case 'w-del': if (blockedByDemo()) return; ask('Eintrag löschen?', 'Löschen', { danger: true }).then((ok) => { if (ok) { D.weights = D.weights.filter((w) => w.date !== d.date); save(); render(); } }); return;
+    case 'goal-save': { if (blockedByDemo()) return; const v =parseNum($('#in-goal').value); D.settings.zielGewicht = v && v > 20 ? v : null; save(); render(); toast(v ? 'Ziel gespeichert' : 'Ziel entfernt'); return; }
     case 'modus': D.settings.modus = d.v; save(); render(); return;
     case 'set-next': D.settings.naechstes = d.id; save(); render(); return;
     case 'wday': { const t = D.plan.trainings[+d.t]; const i = t.wochentage.indexOf(d.d); if (i >= 0) t.wochentage.splice(i, 1); else t.wochentage.push(d.d); save(); render(); return; }
@@ -1004,7 +1026,7 @@ document.addEventListener('click', (ev) => {
 
 document.addEventListener('change', (ev) => {
   const el = ev.target, act = el.dataset && el.dataset.act;
-  if (act === 'import-plan') { ui.sheet = null; importPlan(el); }
+  if (act === 'import-plan') { if (hasDemo()) { el.value = ''; blockedByDemo(); return; } ui.sheet = null; importPlan(el); }
   else if (act === 'import-backup') importBackup(el);
   else if (act === 'analyse-ex') { ui.analyseEx = el.value; render(); }
   else if (act === 'ton') { D.settings.ton = el.checked; save(); }
@@ -1033,12 +1055,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
 // Während eines Trainings ist alles gespeichert, ein Neuladen verliert nichts. Nur offene Eingabefelder übernehmen.
 function confirmSafeReload() { readInputsIntoRow(); save(); return true; }
 (async function init() {
-  if (!D.plan && !D.sessions.length) {
-    try {
-      const r = await fetch('beispielplan.json');
-      if (r.ok) { applyPlan(normalizePlan(await r.json())); const demo = makeDemo(); D.sessions = demo.sessions; D.weights = demo.weights; D.settings.zielGewicht = 79; D.settings.demoZiel = true; save(); }
-    } catch (e) { /* offline beim ersten Start */ }
-  }
+  // Kein automatisches Laden: eine leere App zeigt die Auswahl „Plan importieren“ oder „Beispieldaten laden“
   if (D.active) requestWakeLock();
   render();
 })();
