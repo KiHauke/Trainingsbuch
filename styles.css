@@ -254,3 +254,7 @@ textarea.field { height: 96px; padding: 10px 12px; resize: vertical; }
 @media (prefers-reduced-transparency: reduce) {
   .tabbar { background: #F9F9F9; -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
+
+/* Training bearbeiten */
+.se-in { width: 100%; max-width: 64px; height: 36px; border: 1px solid var(--line-strong); border-radius: 8px; background: #fff; text-align: center; font-size: 16px; padding: 0 4px; }
+.se-x { width: 32px; height: 32px; border: none; border-radius: 8px; background: transparent; color: var(--danger); font-size: 15px; }

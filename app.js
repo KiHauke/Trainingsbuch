@@ -1,7 +1,7 @@
 /* Trainingsbuch – Offline-Fitness-App. Alle Daten bleiben im Browser des Geräts. */
 'use strict';
 
-const APP_VERSION = '1.0.15';
+const APP_VERSION = '1.0.16';
 const STORE_KEY = 'trainingsbuch.v1';
 const BACKUP_NAME = 'trainingsbuch-sicherung.json';
 const DAYS = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
@@ -57,7 +57,13 @@ function bigNumStyle(txt) { const n = String(txt).length; return n <= 3 ? '' : '
 function dayKey(d) { d = new Date(d); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
 function fmtDate(ts) { return new Date(ts).toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'short' }); }
 function parseNum(v) { const n = parseFloat(String(v).replace(',', '.')); return isFinite(n) ? n : null; }
-const e1rm = (kg, reps) => (kg > 0 && reps > 0 ? (reps === 1 ? kg : kg * (1 + reps / 30)) : 0);
+// Geschätztes 1RM nach Epley. Über 10 Wiederholungen schätzt die Formel zu hoch: jede weitere zählt nur halb, ab 20 keine mehr.
+const e1rm = (kg, reps) => {
+  if (!(kg > 0 && reps > 0)) return 0;
+  if (reps === 1) return kg;
+  const r = Math.min(reps, 20);
+  return kg * (1 + Math.min(r, 10) / 30 + Math.max(0, r - 10) / 60);
+};
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 
 let toastTimer = null;
@@ -468,7 +474,7 @@ function sessionTotals(exercises) {
 function finishSession() {
   const a = A();
   const exercises = a.exercises
-    .map((e) => ({ name: e.name, art: e.art, sets: e.rows.filter((r) => r.done).map((r) => ({ kg: e.art === 'gewicht' ? r.kg : 0, reps: r.reps, warm: !!r.warm })) }))
+    .map((e) => Object.assign({ name: e.name, art: e.art, sets: e.rows.filter((r) => r.done).map((r) => ({ kg: e.art === 'gewicht' ? r.kg : 0, reps: r.reps, warm: !!r.warm })) }, e.deloaded ? { deload: true } : {}))
     .filter((e) => e.sets.length);
   const s = { id: a.id, trainingId: a.trainingId, trainingName: a.trainingName, start: a.start, end: a.endAt || Date.now(), schlaf: a.schlaf, energie: a.energie, tag: a.tag != null ? a.tag : null, sterne: ui.stars || null, notiz: (ui.sessNote || '').trim() || null, exercises };
   const prs = findPRs(s);
@@ -698,8 +704,8 @@ function sessionRow(s) {
     '<div class="sub num" style="text-align:right;white-space:nowrap"><div>' + (tot ? fmtInt(tot) + ' kg' : '') + '</div><div' + (s.sterne ? ' aria-label="' + s.sterne + ' von 5 Sternen"' : '') + '>' + (s.sterne ? '★ ' + s.sterne : '') + '</div></div><span class="chev" aria-hidden="true">›</span></button>';
 }
 function viewTagebuch() {
-  let h = '<div class="screen"><h1 class="large-title">Tagebuch</h1>';
-  if (!D.sessions.length) return h + '<div class="card pad"><div class="headline">Noch keine Trainings</div><div class="sub">Jedes Training, das du speicherst, landet hier mit allen Sätzen.</div></div></div>';
+  let h = '<div class="screen"><div class="section-head" style="padding:0;align-items:center"><h1 class="large-title">Tagebuch</h1>' + (hasDemo() ? '' : '<button class="btn soft press" style="height:36px;padding:0 14px" data-act="se-new">+ Nachtragen</button>') + '</div>';
+  if (!D.sessions.length) return h + '<div class="card pad"><div class="headline">Noch keine Trainings</div><div class="sub">Jedes Training, das du speicherst, landet hier mit allen Sätzen. Ein vergessenes Training kannst du oben nachtragen.</div></div></div>';
   const byMonth = new Map();
   [...D.sessions].reverse().forEach((s) => {
     const k = new Date(s.start).toLocaleDateString('de-DE', { month: 'long', year: 'numeric' });
@@ -735,8 +741,79 @@ function viewSessionSheet(head, id) {
     b += '<div class="card sets"><div style="padding:12px 12px 4px;display:flex;align-items:baseline;gap:8px"><div class="headline" style="flex:1">' + esc(e.name) + '</div>' + (pr ? '<span class="badge">Rekord</span>' : '') + '</div>' +
       '<div class="tr th' + (bw ? ' bw' : '') + '"><div class="caps">Satz</div><div></div><div class="caps">' + (bw ? '' : 'kg') + '</div><div class="caps">Wdh.</div><div></div></div>' + rows + '</div>';
   });
+  if (!s.demo) b += '<button class="btn press" style="width:100%" data-act="se-edit" data-id="' + esc(s.id) + '">Training bearbeiten</button>';
   if (!s.demo) b += '<button class="btn press danger" style="width:100%" data-act="del-session" data-id="' + esc(s.id) + '">Training löschen</button>';
   return b;
+}
+
+/* ---------- Training bearbeiten oder nachtragen ---------- */
+
+function seDraftFrom(s) {
+  return { trainingId: s.trainingId, trainingName: s.trainingName, date: dayKey(s.start), time: fmtTime(s.start), dur: Math.max(1, Math.round((s.end - s.start) / 60000)),
+    sterne: s.sterne || null, schlaf: s.schlaf ?? null, energie: s.energie ?? null, tag: s.tag ?? null, notiz: s.notiz || '',
+    exercises: JSON.parse(JSON.stringify(s.exercises)) };
+}
+const seSets = (def) => buildExercise(def).rows.map((r) => ({ kg: r.kg, reps: r.reps, warm: !!r.warm }));
+function seNewDraft(t) {
+  const now = new Date(Date.now() - 3600e3);
+  return { trainingId: t ? t.id : 'F', trainingName: t ? t.name : 'Freies Training', date: dayKey(now), time: fmtTime(now), dur: 60,
+    sterne: null, schlaf: null, energie: null, tag: null, notiz: '',
+    exercises: t ? t.uebungen.map((u) => ({ name: u.name, art: u.art, sets: seSets(u) })) : [] };
+}
+function readSE() {
+  const d = ui.se && ui.se.draft; if (!d) return;
+  const set = (k, v) => { if (v != null && d[k] !== v) { d[k] = v; ui.se.dirty = true; } };
+  const val = (id) => { const el = $('#' + id); return el ? el.value : null; };
+  set('date', val('se-date')); set('time', val('se-time')); set('notiz', val('se-note'));
+  const dur = val('se-dur'); if (dur != null) set('dur', parseInt(dur, 10) || 0);
+  document.querySelectorAll('[data-se]').forEach((el) => {
+    const x = d.exercises[+el.dataset.e] && d.exercises[+el.dataset.e].sets[+el.dataset.s]; if (!x) return;
+    const v = el.dataset.se === 'kg' ? parseNum(el.value) : parseInt(el.value, 10);
+    const nv = v == null || !isFinite(v) ? null : Math.max(0, v);
+    if (x[el.dataset.se] !== nv) { x[el.dataset.se] = nv; ui.se.dirty = true; }
+  });
+}
+function viewSessionEdit() {
+  const d = ui.se.draft;
+  let b = '<div class="grab"></div><div class="sheet-head"><button class="btn link press" style="padding:0" data-act="se-cancel">Abbrechen</button><h2 class="headline">' + (ui.se.id ? 'Bearbeiten' : 'Nachtragen') + '</h2><button class="btn link press" style="padding:0" data-act="se-save">Speichern</button></div>';
+  b += '<div class="headline" style="padding:0 4px">' + esc(d.trainingId) + ' · ' + esc(d.trainingName) + '</div>';
+  b += '<div class="card"><label class="list-row"><span class="grow">Datum</span><input id="se-date" type="date" class="field small" style="width:160px" max="' + dayKey(Date.now()) + '" value="' + esc(d.date) + '"></label>' +
+    '<label class="list-row"><span class="grow">Beginn</span><input id="se-time" type="time" class="field small" style="width:132px" value="' + esc(d.time) + '"></label>' +
+    '<label class="list-row"><span class="grow">Dauer (Minuten)</span><input id="se-dur" class="field small num" inputmode="numeric" value="' + esc(d.dur) + '"></label></div>';
+  const sc = (key, label) => '<div class="headline" style="padding:0 4px">' + label + '</div><div class="scale" role="group" aria-label="' + label + '">' + [1, 2, 3, 4, 5].map((n) => '<button class="press" data-act="se-lvl" data-k="' + key + '" data-n="' + n + '" aria-pressed="' + (d[key] === n) + '">' + n + '</button>').join('') + '</div>';
+  b += sc('sterne', 'Bewertung (Sterne)') + sc('schlaf', 'Schlaf') + sc('energie', 'Energie vorher') + sc('tag', 'Anstrengung des Tages');
+  b += '<div class="sub" style="padding:0 4px">Nochmal auf die gewählte Zahl tippen entfernt die Angabe.</div>';
+  b += '<textarea id="se-note" class="field" style="min-height:80px" placeholder="Notiz zum Training" aria-label="Notiz zum Training">' + esc(d.notiz) + '</textarea>';
+  d.exercises.forEach((e, ei) => {
+    const bw = e.art === 'koerpergewicht'; let n = 0;
+    b += '<div class="card sets"><div style="padding:12px 12px 4px;display:flex;align-items:center;gap:8px"><div class="headline" style="flex:1">' + esc(e.name) + '</div><button class="btn link press danger" style="height:32px;padding:0" data-act="se-del-ex" data-e="' + ei + '">Entfernen</button></div>' +
+      '<div class="tr th"><div class="caps">Satz</div><div></div><div class="caps">' + (bw ? '' : 'kg') + '</div><div class="caps">Wdh.</div><div></div></div>' +
+      e.sets.map((x, si) => '<div class="tr num"><div class="lbl' + (x.warm ? ' w' : '') + '">' + (x.warm ? 'W' : ++n) + '</div><div></div><div>' + (bw ? '' : '<input class="se-in" inputmode="decimal" data-se="kg" data-e="' + ei + '" data-s="' + si + '" value="' + (x.kg != null ? fmtKg(x.kg) : '') + '" aria-label="' + esc(e.name) + ', Satz ' + (si + 1) + ', kg">') + '</div><div><input class="se-in" inputmode="numeric" data-se="reps" data-e="' + ei + '" data-s="' + si + '" value="' + (x.reps != null ? x.reps : '') + '" aria-label="' + esc(e.name) + ', Satz ' + (si + 1) + ', Wiederholungen"></div><div><button class="se-x press" data-act="se-del-set" data-e="' + ei + '" data-s="' + si + '" aria-label="Satz ' + (si + 1) + ' entfernen">✕</button></div></div>').join('') +
+      '<button class="add-set press" data-act="se-add-set" data-e="' + ei + '">+ Satz</button></div>';
+  });
+  b += '<button class="btn press" style="width:100%" data-act="se-add-ex">+ Übung hinzufügen</button>';
+  return b;
+}
+function saveSE() {
+  readSE();
+  const d = ui.se.draft;
+  const start = new Date(d.date + 'T' + (d.time || '00:00')).getTime();
+  if (!isFinite(start)) { info('Bitte prüfe Datum und Beginn.'); return; }
+  if (start > Date.now() + 60e3) { info('Ein Training in der Zukunft lässt sich nicht nachtragen.'); return; }
+  if (!(d.dur >= 1 && d.dur <= 600)) { info('Bitte gib eine Dauer zwischen 1 und 600 Minuten an.'); return; }
+  const exercises = d.exercises.map((e) => Object.assign({}, e, { sets: e.sets.filter((x) => x.reps >= 1).map((x) => ({ kg: e.art === 'gewicht' ? x.kg || 0 : 0, reps: x.reps, warm: !!x.warm })) })).filter((e) => e.sets.length);
+  if (!exercises.length) { info('Trag mindestens einen Satz mit Wiederholungen ein.'); return; }
+  const id = ui.se.id || uid();
+  const s = { id, trainingId: d.trainingId, trainingName: d.trainingName, start, end: start + d.dur * 60000, schlaf: d.schlaf, energie: d.energie, tag: d.tag, sterne: d.sterne, notiz: (d.notiz || '').trim() || null, exercises };
+  if (ui.se.id) { const old = D.sessions.find((x) => x.id === id); if (old && old.demo) return; D.sessions = D.sessions.filter((x) => x.id !== id); }
+  D.sessions.push(s); D.sessions.sort((a, b) => a.start - b.start);
+  save(); const wasEdit = !!ui.se.id; ui.se = null; ui.sheet = { type: 'session', id }; render(); toast(wasEdit ? 'Training geändert' : 'Training nachgetragen');
+}
+function leaveSE() {
+  readSE();
+  const back = ui.se && ui.se.id ? { type: 'session', id: ui.se.id } : null;
+  const go = () => { ui.se = null; ui.sheet = back; render(); };
+  if (ui.se && ui.se.dirty) ask('Änderungen verwerfen?', 'Verwerfen', { danger: true }).then((ok) => { if (ok) go(); }); else go();
 }
 
 function trainedDays() { const s = new Set(); D.sessions.forEach((x) => s.add(dayKey(x.start))); return s; }
@@ -817,6 +894,9 @@ function viewWorkout() {
   });
   h += '<div class="card sets">' + rows + '<button class="add-set press" data-act="add-set">+ Satz hinzufügen</button></div>';
   h += '<div class="sub" style="padding:0 4px">' + esc(ex.hint) + '</div>';
+  const stall = stallCount(ex.name);
+  if (ex.deloaded) h += '<div class="card pad sub">Heute 10 % leichter. Ab dem nächsten Mal steigerst du von hier aus wieder.</div>';
+  else if (stall >= 3) h += '<div class="card pad" style="display:flex;flex-direction:column;gap:8px"><div class="headline">Seit ' + stall + ' Trainings kein neuer Bestwert</div><div class="sub">' + (bw ? 'Probier eine schwerere Variante oder tausche die Übung.' : 'Oft hilft es, einmal leichter zu trainieren und dann neu aufzubauen. Oder tausche die Übung.') + '</div>' + (bw ? '' : '<button class="btn soft press" style="width:100%" data-act="deload">Heute 10 % leichter</button>') + '</div>';
   if (ci >= 0) {
     const r = ex.rows[ci];
     const step = ex.cfg.steigerung || 2.5;
@@ -871,7 +951,7 @@ function exerciseHistory(name) {
     const work = e.sets.filter((x) => !x.warm);
     if (!work.length) return;
     out.push({
-      ts: s.start, art: e.art,
+      ts: s.start, art: e.art, deload: !!e.deload,
       maxKg: Math.max(...work.map((x) => x.kg)),
       maxReps: Math.max(...work.map((x) => x.reps)),
       e1rm: Math.max(...work.map((x) => e1rm(x.kg, x.reps))),
@@ -881,6 +961,14 @@ function exerciseHistory(name) {
     });
   });
   return out;
+}
+// Wie viele Trainings seit dem letzten neuen Bestwert vergangen sind. Ein bewusst leichteres Training startet neu.
+function stallCount(name) {
+  const hist = exerciseHistory(name); if (hist.length < 4) return 0;
+  const m = (x) => (x.art === 'koerpergewicht' ? x.maxReps : x.e1rm);
+  let best = 0, since = 0;
+  hist.forEach((x) => { if (x.deload || m(x) > best + 0.01) { best = x.deload ? m(x) : Math.max(best, m(x)); since = 0; } else since++; });
+  return since;
 }
 function pearson(xs, ys) {
   const n = xs.length; if (n < 3) return null;
@@ -936,6 +1024,7 @@ function viewAnalyse() {
   const avgStars = rated.length ? rated.reduce((a, s) => a + s.sterne, 0) / rated.length : null;
   h += '<div class="kv num"><div class="card"><div class="caps">Trainings</div><div class="v">' + n + '</div></div><div class="card"><div class="caps">Letzte 30 Tage</div><div class="v">' + last30 + '</div></div><div class="card"><div class="caps">Ø Bewertung</div><div class="v">' + (avgStars ? avgStars.toLocaleString('de-DE', { maximumFractionDigits: 1 }) + ' ★' : '–') + '</div></div><div class="card"><div class="caps">Ø Dauer</div><div class="v">' + fmtMin(D.sessions.reduce((a, s) => a + (s.end - s.start), 0) / n / 1000) + '</div></div></div>';
   h += viewKraft();
+  h += viewMuskelgruppen();
   h += viewTageszeit();
   const names = [];
   D.sessions.forEach((s) => s.exercises.forEach((e) => { if (!names.includes(e.name) && e.sets.some((x) => !x.warm)) names.push(e.name); }));
@@ -943,12 +1032,14 @@ function viewAnalyse() {
     if (!names.includes(ui.analyseEx)) ui.analyseEx = names[0];
     const hist = exerciseHistory(ui.analyseEx), bw = hist[hist.length - 1].art === 'koerpergewicht';
     h += '<div class="section-head"><span class="caps">Übung</span></div><select class="field" data-act="analyse-ex" aria-label="Übung wählen">' + names.map((x) => '<option' + (x === ui.analyseEx ? ' selected' : '') + '>' + esc(x) + '</option>').join('') + '</select>';
+    const st = stallCount(ui.analyseEx);
+    if (st >= 3) h += '<div class="card pad sub">Seit ' + st + ' Trainings kein neuer Bestwert bei dieser Übung.</div>';
     if (bw) {
       h += '<div class="kv num"><div class="card"><div class="caps">Beste Wdh.</div><div class="v">' + Math.max(...hist.map((x) => x.maxReps)) + '</div></div><div class="card"><div class="caps">Wdh. gesamt zuletzt</div><div class="v">' + hist[hist.length - 1].reps + '</div></div></div>';
       h += '<div class="card pad"><div class="headline">Beste Wiederholungen pro Training</div>' + lineChart(hist.map((x) => ({ x: x.ts, y: x.maxReps })), { label: 'Beste Wiederholungen' }) + '</div>';
     } else {
       h += '<div class="kv num"><div class="card"><div class="caps">Höchstes Gewicht</div><div class="v">' + fmtKg(Math.max(...hist.map((x) => x.maxKg))) + ' kg</div></div><div class="card"><div class="caps">Geschätztes 1RM</div><div class="v">' + fmtKg(Math.round(Math.max(...hist.map((x) => x.e1rm)) * 10) / 10) + ' kg</div></div><div class="card"><div class="caps">Volumen zuletzt</div><div class="v">' + fmtInt(hist[hist.length - 1].vol) + ' kg</div></div><div class="card"><div class="caps">Trainings</div><div class="v">' + hist.length + '</div></div></div>';
-      h += '<div class="card pad"><div class="headline">Geschätztes 1RM</div><div class="sub">Maximalgewicht für eine Wiederholung, nach der Epley-Formel geschätzt</div>' + lineChart(hist.map((x) => ({ x: x.ts, y: Math.round(x.e1rm * 10) / 10 })), { label: 'Geschätztes 1RM' }) + '</div>';
+      h += '<div class="card pad"><div class="headline">Geschätztes 1RM</div><div class="sub">Maximalgewicht für eine Wiederholung, geschätzt nach Epley. Über 10 Wiederholungen zählt jede weitere nur halb, ab 20 keine mehr, weil die Formel dort zu hoch schätzt.</div>' + lineChart(hist.map((x) => ({ x: x.ts, y: Math.round(x.e1rm * 10) / 10 })), { label: 'Geschätztes 1RM' }) + '</div>';
       h += '<div class="card pad"><div class="headline">Volumen pro Training</div>' + lineChart(hist.map((x) => ({ x: x.ts, y: x.vol })), { label: 'Volumen' }) + '</div>';
     }
     // Rekorde
@@ -970,6 +1061,7 @@ function kraftIndex(filter) {
   const perEx = {};
   D.sessions.forEach((s) => s.exercises.forEach((e) => {
     if (filter && !filter(e.name)) return;
+    if (e.deload) return; // bewusst leichter trainiert: kein Kraftverlust
     const work = e.sets.filter((x) => !x.warm); if (!work.length) return;
     const m = e.art === 'gewicht' ? Math.max(...work.map((x) => e1rm(x.kg, x.reps))) : Math.max(...work.map((x) => x.reps));
     if (!(m > 0)) return;
@@ -1045,6 +1137,26 @@ function viewKraft() {
   return h + '<div class="sub" style="padding:0 4px">Start = 100. Pro Woche zählt, wie sich jede Übung gegenüber der Vorwoche verändert hat: das geschätzte 1RM, bei Körpergewicht die besten Wiederholungen. Neu hinzugekommene Übungen verfälschen den Wert so nicht.</div>';
 }
 
+/* ---------- Sätze pro Muskelgruppe ---------- */
+
+function groupOf(name) { const u = lib().find((x) => x.name.toLowerCase() === name.toLowerCase()); return u ? u.gruppe || 'Sonstiges' : 'Sonstiges'; }
+function viewMuskelgruppen() {
+  const W = 7 * 864e5, thisW = weekStart(Date.now()), cnt = {};
+  D.sessions.forEach((s) => {
+    const k = Math.round((thisW - weekStart(s.start)) / W); if (k < 0 || k > 4) return;
+    s.exercises.forEach((e) => { const n = e.sets.filter((x) => !x.warm).length; if (!n) return; const g = groupOf(e.name); (cnt[g] = cnt[g] || [0, 0, 0, 0, 0])[k] += n; });
+  });
+  const first = D.sessions.length ? weekStart(D.sessions[0].start) : thisW;
+  const weeks = Math.min(4, Math.round((thisW - first) / W)); // volle Wochen vor dieser, höchstens 4
+  const rows = GRUPPEN.filter((g) => cnt[g]).map((g) => {
+    const c = cnt[g], avg = weeks ? c.slice(1, 1 + weeks).reduce((a, b) => a + b, 0) / weeks : null;
+    return '<div class="list-row num"><div class="grow"><div>' + g + '</div><div class="sub">' + (avg != null ? 'Ø ' + avg.toLocaleString('de-DE', { maximumFractionDigits: 1 }) + ' pro Woche' : 'Noch keine volle Woche') + '</div></div><div style="text-align:right"><div style="font-weight:600;font-size:20px">' + c[0] + '</div><div class="sub">diese Woche</div></div></div>';
+  }).join('');
+  let h = '<div class="section-head"><span class="caps">Sätze pro Muskelgruppe</span></div>';
+  if (!rows) return h + '<div class="card pad sub">In den letzten Wochen gab es keine Arbeitssätze.</div>';
+  return h + '<div class="card">' + rows + '</div><div class="sub" style="padding:0 4px">' + (weeks ? 'Ø ist der Schnitt der letzten ' + (weeks > 1 ? weeks + ' vollen Wochen. ' : 'vollen Woche. ') : '') + 'Gezählt werden Arbeitssätze, ohne Aufwärmsätze. Die Muskelgruppe kommt aus dem Übungsspeicher. Für Muskelaufbau werden oft etwa 10 bis 20 Sätze pro Muskel und Woche genannt. „Arme“ fasst Bizeps, Trizeps und Unterarme zusammen.</div>';
+}
+
 /* ---------- Tageszeit ---------- */
 
 const TAGESZEITEN = [
@@ -1061,6 +1173,7 @@ const MIN_PRO_TAGESZEIT = 3;
 function leistungsIndex() {
   const perEx = {};
   D.sessions.forEach((s, si) => s.exercises.forEach((e) => {
+    if (e.deload) return;
     const work = e.sets.filter((x) => !x.warm); if (!work.length) return;
     const m = e.art === 'gewicht' ? Math.max(...work.map((x) => e1rm(x.kg, x.reps))) : Math.max(...work.map((x) => x.reps));
     if (m > 0) (perEx[e.name] = perEx[e.name] || []).push({ si, m });
@@ -1231,6 +1344,14 @@ function viewSheet(enter) {
     b = head('Satz hinzufügen') + '<button class="btn primary press" data-act="add" data-warm="0">Arbeitssatz</button><button class="btn press" style="width:100%" data-act="add" data-warm="1">Aufwärmsatz</button>';
   } else if (s.type === 'session') {
     b = viewSessionSheet(head, s.id);
+  } else if (s.type === 'se-edit') {
+    b = viewSessionEdit();
+  } else if (s.type === 'se-choose') {
+    b = head('Training nachtragen') + '<div class="sub" style="padding:0 4px">Welches Training war es? Die Übungen werden mit Vorschlägen vorausgefüllt, du änderst nur, was anders war.</div><div class="card">' +
+      (D.plan ? D.plan.trainings.map((t) => '<button class="list-row row-btn press" data-act="se-from" data-id="' + esc(t.id) + '"><span class="grow">' + esc(t.id) + ' · ' + esc(t.name) + '</span><span class="chev" aria-hidden="true">›</span></button>').join('') : '') +
+      '<button class="list-row row-btn press" data-act="se-from" data-id=""><span class="grow">Freies Training ohne Plan</span><span class="chev" aria-hidden="true">›</span></button></div>';
+  } else if (s.type === 'se-pick') {
+    b = head('Übung hinzufügen') + viewExList('se-pick', new Set(ui.se.draft.exercises.map((e) => e.name)));
   }
   const cls = enter ? ' enter' : '';
   return '<div class="backdrop' + cls + '" data-act="close"></div><div class="sheet' + cls + '" role="dialog" aria-modal="true">' + b + '</div>';
@@ -1378,6 +1499,17 @@ document.addEventListener('click', (ev) => {
   switch (act) {
     case 'tab': readInputsIntoRow(); ui.tab = d.id; ui.sheet = null; render(); window.scrollTo(0, 0); return;
     case 'open-session': ui.sheet = { type: 'session', id: d.id }; render(); return;
+    case 'se-edit': { if (blockedByDemo()) return; const s = D.sessions.find((x) => x.id === d.id); if (!s || s.demo) return; ui.se = { id: s.id, draft: seDraftFrom(s), dirty: false }; ui.sheet = { type: 'se-edit' }; render(); return; }
+    case 'se-new': if (blockedByDemo()) return; ui.sheet = { type: 'se-choose' }; render(); return;
+    case 'se-from': { const t = d.id ? trainingById(d.id) : null; ui.se = { id: null, draft: seNewDraft(t), dirty: true }; ui.sheet = { type: 'se-edit' }; render(); return; }
+    case 'se-lvl': readSE(); { const dr = ui.se.draft; dr[d.k] = dr[d.k] === +d.n ? null : +d.n; ui.se.dirty = true; } render(); return;
+    case 'se-del-set': readSE(); ui.se.draft.exercises[+d.e].sets.splice(+d.s, 1); ui.se.dirty = true; render(); return;
+    case 'se-add-set': { readSE(); const e = ui.se.draft.exercises[+d.e]; const last = e.sets.filter((x) => !x.warm).pop() || e.sets[e.sets.length - 1]; e.sets.push({ kg: last ? last.kg : 0, reps: last ? last.reps : 8, warm: false }); ui.se.dirty = true; render(); return; }
+    case 'se-del-ex': readSE(); ui.se.draft.exercises.splice(+d.e, 1); ui.se.dirty = true; render(); return;
+    case 'se-add-ex': readSE(); ui.sheet = { type: 'se-pick', back: { type: 'se-edit' } }; render(); return;
+    case 'se-pick': { const u = lib().find((x) => x.id === d.id); if (!u) return; const def = allPlanExercises().get(u.name) || exCopy(u); ui.se.draft.exercises.push({ name: u.name, art: u.art, sets: seSets(def) }); ui.se.dirty = true; ui.sheet = { type: 'se-edit' }; render(); return; }
+    case 'se-save': saveSE(); return;
+    case 'se-cancel': leaveSE(); return;
     case 'del-session':
       ask('Dieses Training endgültig löschen? Es verschwindet auch aus der Analyse.', 'Löschen', { danger: true }).then((ok) => {
         if (!ok) return;
@@ -1386,6 +1518,7 @@ document.addEventListener('click', (ev) => {
       });
       return;
     case 'close':
+      if (ui.sheet && ui.sheet.type === 'se-edit') { leaveSE(); return; }
       if (ui.sheet && ui.sheet.type === 'plan') { readPlanInputs(); if (ui.draftDirty) { ask('Änderungen am Plan verwerfen?', 'Verwerfen', { danger: true }).then((ok) => { if (ok) { ui.draft = null; ui.sheet = null; render(); } }); return; } ui.draft = null; }
       ui.sheet = ui.sheet && ui.sheet.back ? ui.sheet.back : null; render(); return;
     case 'plan-new': if (D.plan && ui.tab === 'einstellungen') { ask('Einen neuen, leeren Plan erstellen? Dein jetziger Plan wird beim Speichern ersetzt, deine Trainings bleiben.', 'Neuer Plan').then((ok) => { if (ok) openPlanEditor(true); }); return; } openPlanEditor(true); return;
@@ -1438,6 +1571,12 @@ document.addEventListener('click', (ev) => {
       save(); render(); return;
     }
     case 'complete': readInputsIntoRow(); completeSet(); render(); return;
+    case 'deload': {
+      readInputsIntoRow();
+      const ex = curEx(), step = ex.cfg.steigerung || 2.5;
+      ex.rows.forEach((r) => { if (!r.done) r.kg = Math.max(0, roundTo(r.kg * 0.9, step)); });
+      ex.deloaded = true; save(); render(); toast('Gewicht um 10 % gesenkt'); return;
+    }
     case 'del-set': {
       readInputsIntoRow();
       const ex = curEx(), i = +d.i, r = ex.rows[i]; if (!r) return;
@@ -1566,7 +1705,7 @@ document.addEventListener('change', (ev) => {
 document.addEventListener('input', (ev) => { if (ev.target.id === 'ex-q') filterExList(ev.target.value); else if (ev.target.id === 'in-sess-note') ui.sessNote = ev.target.value; });
 document.addEventListener('keydown', (ev) => {
   if (ev.key === 'Enter' && (ev.target.id === 'in-kg' || ev.target.id === 'in-reps')) ev.target.blur();
-  if (ev.key === 'Escape' && ui.sheet) { ui.sheet = null; render(); }
+  if (ev.key === 'Escape' && ui.sheet) { if (ui.sheet.type === 'se-edit') { leaveSE(); return; } ui.sheet = ui.sheet.back || null; render(); }
 });
 
 /* ---------- Start ---------- */

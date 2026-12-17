@@ -1,5 +1,5 @@
 /* Offline-Cache: alle App-Dateien werden beim ersten Öffnen gespeichert. */
-const CACHE = 'trainingsbuch-1.0.15';
+const CACHE = 'trainingsbuch-1.0.16';
 const FILES = [
   './',
   'index.html',
