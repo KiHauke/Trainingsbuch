@@ -1,7 +1,7 @@
 /* Trainingsbuch – Offline-Fitness-App. Alle Daten bleiben im Browser des Geräts. */
 'use strict';
 
-const APP_VERSION = '1.0.9';
+const APP_VERSION = '1.0.10';
 const STORE_KEY = 'trainingsbuch.v1';
 const BACKUP_NAME = 'trainingsbuch-sicherung.json';
 const DAYS = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
@@ -654,7 +654,7 @@ function sessionRow(s) {
     '<div class="sub num" style="text-align:right;white-space:nowrap"><div>' + (tot ? fmtInt(tot) + ' kg' : '') + '</div><div' + (s.sterne ? ' aria-label="' + s.sterne + ' von 5 Sternen"' : '') + '>' + (s.sterne ? '★ ' + s.sterne : '') + '</div></div><span class="chev" aria-hidden="true">›</span></button>';
 }
 function viewTagebuch() {
-  let h = '<div class="screen"><h1 class="large-title">Tagebuch</h1>' + viewDays30();
+  let h = '<div class="screen"><h1 class="large-title">Tagebuch</h1>';
   if (!D.sessions.length) return h + '<div class="card pad"><div class="headline">Noch keine Trainings</div><div class="sub">Jedes Training, das du speicherst, landet hier mit allen Sätzen.</div></div></div>';
   const byMonth = new Map();
   [...D.sessions].reverse().forEach((s) => {
@@ -738,6 +738,7 @@ function viewHome() {
   if (others.length && !demo) {
     h += '<div class="section-head"><span class="caps">Anderes Training</span></div><div class="chips">' + others.map((x) => '<button class="chip press" data-act="start" data-id="' + esc(x.id) + '">' + esc(x.id) + ' · ' + esc(x.name) + '</button>').join('') + '</div>';
   }
+  h += viewDays30();
   return h + '</div>';
 }
 
