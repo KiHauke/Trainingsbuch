@@ -1,7 +1,7 @@
 /* Trainingsbuch – Offline-Fitness-App. Alle Daten bleiben im Browser des Geräts. */
 'use strict';
 
-const APP_VERSION = '1.0.1';
+const APP_VERSION = '1.0.2';
 const STORE_KEY = 'trainingsbuch.v1';
 const BACKUP_NAME = 'trainingsbuch-sicherung.json';
 const DAYS = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
@@ -1018,8 +1018,20 @@ document.addEventListener('keydown', (ev) => {
 /* ---------- Start ---------- */
 
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
-  navigator.serviceWorker.register('sw.js').catch(() => {});
+  // Neue Version: sobald der neue Service Worker übernimmt, einmal neu laden, damit sie gleich sichtbar ist
+  const hadController = !!navigator.serviceWorker.controller;
+  let reloaded = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!hadController || reloaded) return;
+    reloaded = true;
+    if (!D.active || confirmSafeReload()) location.reload();
+  });
+  navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' })
+    .then((reg) => { reg.update().catch(() => {}); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => {}); }); })
+    .catch(() => {});
 }
+// Während eines Trainings ist alles gespeichert, ein Neuladen verliert nichts. Nur offene Eingabefelder übernehmen.
+function confirmSafeReload() { readInputsIntoRow(); save(); return true; }
 (async function init() {
   if (!D.plan && !D.sessions.length) {
     try {
