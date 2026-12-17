@@ -1,7 +1,7 @@
 /* Trainingsbuch – Offline-Fitness-App. Alle Daten bleiben im Browser des Geräts. */
 'use strict';
 
-const APP_VERSION = '1.0.16';
+const APP_VERSION = '1.0.17';
 const STORE_KEY = 'trainingsbuch.v1';
 const BACKUP_NAME = 'trainingsbuch-sicherung.json';
 const DAYS = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
@@ -102,6 +102,7 @@ const ICON = {
   scale: '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8.5 10a5 5 0 0 1 7 0M12 10.5l1.5-2"/></svg>',
   star: '<svg width="44" height="44" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.3L12 17.1 6.3 20.2l1.2-6.3L2.8 9.5l6.4-.8z"/></svg>',
   up: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg>',
+  grip: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 8h14M5 12h14M5 16h14"/></svg>',
   down: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>'
 };
 
@@ -147,6 +148,7 @@ function applyPlan(plan) {
   D.settings.modus = plan.modus;
   D.settings.pauseSek = plan.pauseSek;
   D.settings.naechstes = null;
+  D.settings.vorschau = null; // Anpassungen für das nächste Training gelten nur für den alten Plan
   lib(); // Übungen des Plans landen auch im Übungsspeicher
   save();
 }
@@ -308,16 +310,16 @@ function viewPlanEditor() {
   d.trainings.forEach((t, ti) => {
     b += '<div class="card"><div class="list-row" style="gap:8px"><input class="field small" style="width:56px;text-align:center" data-pt="id" data-t="' + ti + '" value="' + esc(t.id) + '" aria-label="Kürzel des Trainings" maxlength="3"><input class="field" style="flex:1" data-pt="name" data-t="' + ti + '" value="' + esc(t.name) + '" aria-label="Name des Trainings">' +
       (d.trainings.length > 1 ? '<button class="icon-btn press danger" style="background:var(--bg)" data-act="pt-del" data-t="' + ti + '" aria-label="Training ' + esc(t.id) + ' löschen">✕</button>' : '') + '</div>';
+    b += '<div class="reorder" data-ro="plan-' + ti + '">';
     t.uebungen.forEach((u, i) => {
-      b += '<div class="list-row" style="gap:6px"><button class="row-btn press" style="flex:1;border:none;padding:0;min-width:0" data-act="pe-edit" data-t="' + ti + '" data-i="' + i + '"><div>' + esc(u.name) + '</div><div class="sub num">' + esc(exLine(u)) + '</div></button>' +
-        '<button class="icon-btn press" style="background:var(--bg);width:36px;height:36px" data-act="pe-move" data-t="' + ti + '" data-i="' + i + '" data-d="-1" aria-label="' + esc(u.name) + ' nach oben"' + (i ? '' : ' disabled') + '>' + ICON.up + '</button>' +
-        '<button class="icon-btn press" style="background:var(--bg);width:36px;height:36px" data-act="pe-move" data-t="' + ti + '" data-i="' + i + '" data-d="1" aria-label="' + esc(u.name) + ' nach unten"' + (i < t.uebungen.length - 1 ? '' : ' disabled') + '>' + ICON.down + '</button>' +
-        '<button class="icon-btn press danger" style="background:var(--bg);width:36px;height:36px" data-act="pe-del" data-t="' + ti + '" data-i="' + i + '" aria-label="' + esc(u.name) + ' entfernen">✕</button></div>';
+      b += '<div class="list-row ro-item" style="gap:6px" data-i="' + i + '"><button class="row-btn press" style="flex:1;border:none;padding:0;min-width:0;background:none" data-act="pe-edit" data-t="' + ti + '" data-i="' + i + '"><div>' + esc(u.name) + '</div><div class="sub num">' + esc(exLine(u)) + '</div></button>' +
+        '<button class="icon-btn press danger" style="background:var(--bg);width:36px;height:36px" data-nodrag data-act="pe-del" data-t="' + ti + '" data-i="' + i + '" aria-label="' + esc(u.name) + ' entfernen">✕</button>' + GRIP + srMove('plan-' + ti, '', i, t.uebungen.length, u.name) + '</div>';
     });
+    b += '</div>';
     if (!t.uebungen.length) b += '<div class="list-row sub">Noch keine Übungen</div>';
     b += '<button class="add-set press" data-act="pe-add" data-t="' + ti + '">+ Übung hinzufügen</button></div>';
   });
-  b += '<button class="btn press" style="width:100%" data-act="pt-add">+ Training hinzufügen</button>';
+  b += '<button class="btn press" style="width:100%" data-act="pt-add">+ Training hinzufügen</button><div class="sub" style="padding:0 4px">Übungen verschiebst du, indem du sie gedrückt hältst und ziehst.</div>';
   return b;
 }
 function savePlanDraft() {
@@ -346,6 +348,24 @@ function allPlanExercises() {
   const map = new Map();
   (D.plan ? D.plan.trainings : []).forEach((t) => t.uebungen.forEach((u) => { if (!map.has(u.name)) map.set(u.name, u); }));
   return map;
+}
+// Anpassungen am kommenden Training (getauscht, verschoben) – nur bis es gestartet wird, der Plan bleibt gleich
+function previewList(t) { const o = D.settings.vorschau; return o && o.trainingId === t.id ? o.uebungen : t.uebungen; }
+function ensureOverride(t) {
+  const o = D.settings.vorschau;
+  if (!o || o.trainingId !== t.id) D.settings.vorschau = { trainingId: t.id, uebungen: JSON.parse(JSON.stringify(t.uebungen)) };
+  return D.settings.vorschau;
+}
+// Unsichtbare Knöpfe für VoiceOver, weil Ziehen dort nicht geht
+const srMove = (ro, tid, i, n, name) => '<button class="sr" data-act="ro-move" data-ro="' + ro + '" data-tid="' + esc(tid || '') + '" data-i="' + i + '" data-d="-1"' + (i ? '' : ' disabled') + '>' + esc(name) + ' nach oben</button><button class="sr" data-act="ro-move" data-ro="' + ro + '" data-tid="' + esc(tid || '') + '" data-i="' + i + '" data-d="1"' + (i < n - 1 ? '' : ' disabled') + '>' + esc(name) + ' nach unten</button>';
+const GRIP = '<span class="grip" aria-hidden="true">' + ICON.grip + '</span>';
+function reorderList(kind, from, to, tid) {
+  if (from === to || from < 0 || to < 0) return;
+  const mv = (arr) => { if (to >= arr.length) return; const [x] = arr.splice(from, 1); arr.splice(to, 0, x); };
+  if (kind === 'pre') { const t = trainingById(tid); if (!t) return; mv(ensureOverride(t).uebungen); save(); }
+  else if (kind === 'order') { const a = A(); if (!a) return; const curId = curEx().id; mv(a.exercises); a.cur = a.exercises.findIndex((e) => e.id === curId); save(); }
+  else if (kind.startsWith('plan-')) { readPlanInputs(); mv(ui.draft.trainings[+kind.slice(5)].uebungen); ui.draftDirty = true; }
+  render();
 }
 function trainingById(id) { return D.plan && D.plan.trainings.find((t) => t.id === id); }
 function nextTraining() {
@@ -424,9 +444,10 @@ const ui = { tab: 'training', sheet: null, analyseEx: null, finishing: false, sa
 function startTraining(t, schlaf, energie, tag) {
   D.active = {
     id: uid(), trainingId: t.id, trainingName: t.name, start: Date.now(), schlaf, energie, tag,
-    exercises: t.uebungen.map(buildExercise), cur: 0, timer: null
+    exercises: previewList(t).map(buildExercise), cur: 0, timer: null
   };
   D.settings.naechstes = null;
+  D.settings.vorschau = null;
   save();
   ui.finishing = false; ui.saved = false; ui.stars = 0; ui.sessNote = '';
   unlockAudio();
@@ -848,9 +869,12 @@ function viewHome() {
   const demo = hasDemo();
   const t = nextTraining();
   if (t) {
-    const list = t.uebungen.map((u) => '<div class="list-row"><div class="grow"><div>' + esc(u.name) + '</div><div class="sub num">' + u.saetze + ' × ' + u.wdhMin + '–' + u.wdhMax + (u.art === 'koerpergewicht' ? ' · Körpergewicht' : '') + '</div></div></div>').join('');
+    const ue = previewList(t), changed = ue !== t.uebungen;
+    const line = (u) => '<div class="grow"><div>' + esc(u.name) + '</div><div class="sub num">' + u.saetze + ' × ' + u.wdhMin + '–' + u.wdhMax + (u.art === 'koerpergewicht' ? ' · Körpergewicht' : '') + '</div></div>';
+    const list = demo ? ue.map((u) => '<div class="list-row">' + line(u) + '</div>').join('')
+      : '<div class="reorder" data-ro="pre" data-tid="' + esc(t.id) + '">' + ue.map((u, i) => '<div class="list-row ro-item" data-i="' + i + '">' + line(u) + '<button class="btn link press" style="height:32px;padding:0 4px" data-nodrag data-act="pre-swap" data-i="' + i + '" aria-label="' + esc(u.name) + ' tauschen">Tauschen</button>' + GRIP + srMove('pre', t.id, i, ue.length, u.name) + '</div>').join('') + '</div>';
     h += '<div class="section-head"><span class="caps">' + (D.settings.modus === 'wochentage' ? 'Heute' : 'Als Nächstes') + '</span></div>';
-    h += '<div class="card"><div style="padding:14px 14px 6px"><div class="title">' + esc(t.id) + ' · ' + esc(t.name) + '</div><div class="sub">' + t.uebungen.length + ' Übungen</div></div>' + list + '<div style="padding:12px 14px 14px">' + (demo
+    h += '<div class="card"><div style="padding:14px 14px 6px"><div class="title">' + esc(t.id) + ' · ' + esc(t.name) + '</div><div class="sub">' + ue.length + ' Übungen' + (demo ? '' : ' · Zum Verschieben gedrückt halten und ziehen') + '</div>' + (changed ? '<div class="sub" style="display:flex;align-items:center;gap:8px;margin-top:4px"><span style="flex:1">Für dieses Training angepasst, dein Plan bleibt gleich.</span><button class="btn link press" style="height:28px;padding:0" data-act="pre-reset">Zurücksetzen</button></div>' : '') + '</div>' + list + '<div style="padding:12px 14px 14px">' + (demo
       ? '<button class="btn primary" disabled>Training starten</button><div class="sub" style="margin-top:8px">Mit Beispieldaten kannst du kein eigenes Training starten. Entferne sie zuerst.</div>'
       : '<button class="btn primary press" data-act="start" data-id="' + esc(t.id) + '">Training starten</button>') + '</div></div>';
   } else {
@@ -1334,7 +1358,7 @@ function viewSheet(enter) {
       '<div class="section-head" style="padding:0 4px"><span class="caps">Neue Übung</span></div><input id="in-custom" class="field" placeholder="Name der Übung" autocomplete="off"><div class="seg" role="group" aria-label="Art"><button data-act="swap-art" data-v="gewicht" aria-pressed="' + (s.art !== 'koerpergewicht') + '">Mit Gewicht</button><button data-act="swap-art" data-v="koerpergewicht" aria-pressed="' + (s.art === 'koerpergewicht') + '">Körpergewicht</button></div><button class="btn primary press" data-act="swap-custom">Anlegen und tauschen</button><div class="sub" style="padding:0 4px">Die neue Übung landet auch im Übungsspeicher.</div>';
   } else if (s.type === 'order') {
     const ex = A().exercises;
-    b = head('Reihenfolge') + '<div class="card">' + ex.map((e, i) => '<div class="list-row"><div class="grow"' + (i === A().cur ? ' style="color:var(--accent);font-weight:600"' : '') + '>' + (i + 1) + '. ' + esc(e.name) + (exDone(e) ? ' <span class="sub">· erledigt</span>' : '') + '</div><button class="icon-btn press" style="background:var(--bg)" data-act="move" data-i="' + i + '" data-d="-1" aria-label="' + esc(e.name) + ' nach oben"' + (i === 0 ? ' disabled' : '') + '>' + ICON.up + '</button><button class="icon-btn press" style="background:var(--bg)" data-act="move" data-i="' + i + '" data-d="1" aria-label="' + esc(e.name) + ' nach unten"' + (i === ex.length - 1 ? ' disabled' : '') + '>' + ICON.down + '</button></div>').join('') + '</div>';
+    b = head('Reihenfolge') + '<div class="sub" style="padding:0 4px">Zum Verschieben gedrückt halten und ziehen.</div><div class="card reorder" data-ro="order">' + ex.map((e, i) => '<div class="list-row ro-item" data-i="' + i + '"><div class="grow"' + (i === A().cur ? ' style="color:var(--accent);font-weight:600"' : '') + '>' + (i + 1) + '. ' + esc(e.name) + (exDone(e) ? ' <span class="sub">· erledigt</span>' : '') + '</div>' + GRIP + srMove('order', '', i, ex.length, e.name) + '</div>').join('') + '</div>';
   } else if (s.type === 'note') {
     const ex = curEx(); const note = D.notes[ex.name] != null ? D.notes[ex.name] : ex.cfg.notiz;
     b = head('Notiz zu ' + ex.name) + '<div class="sub">Bleibt bei dieser Übung gespeichert, z. B. Sitzhöhe oder Griffbreite.</div><textarea id="in-note" class="field" aria-label="Notiz">' + esc(note || '') + '</textarea><button class="btn primary press" data-act="note-save">Speichern</button>';
@@ -1344,6 +1368,9 @@ function viewSheet(enter) {
     b = head('Satz hinzufügen') + '<button class="btn primary press" data-act="add" data-warm="0">Arbeitssatz</button><button class="btn press" style="width:100%" data-act="add" data-warm="1">Aufwärmsatz</button>';
   } else if (s.type === 'session') {
     b = viewSessionSheet(head, s.id);
+  } else if (s.type === 'pre-swap') {
+    const t = trainingById(s.tid), ue = t ? previewList(t) : [];
+    b = head('Übung tauschen') + '<div class="sub" style="padding:0 4px">Statt „' + esc(ue[s.i] ? ue[s.i].name : '') + '“. Gilt nur für das nächste Training, dein Plan bleibt unverändert.</div>' + viewExList('pre-pick', new Set(ue.map((u) => u.name))).replace(/schon drin/g, 'im Training');
   } else if (s.type === 'se-edit') {
     b = viewSessionEdit();
   } else if (s.type === 'se-choose') {
@@ -1490,6 +1517,60 @@ document.addEventListener('pointerup', endSwipe);
 document.addEventListener('pointercancel', endSwipe);
 document.addEventListener('click', (e) => { if (swallowClick) { e.stopPropagation(); e.preventDefault(); swallowClick = false; } }, true);
 
+/* ---------- Gedrückt halten und ziehen ---------- */
+
+let drag = null;
+document.addEventListener('pointerdown', (e) => {
+  const item = e.target.closest('.reorder > .ro-item');
+  if (!item || e.target.closest('[data-nodrag], input, textarea, select') || (e.pointerType === 'mouse' && e.button !== 0)) return;
+  drag = { item, list: item.parentElement, x0: e.clientX, y0: e.clientY, active: false };
+  drag.timer = setTimeout(startDrag, 350);
+});
+function startDrag() {
+  if (!drag) return;
+  const items = [...drag.list.children].filter((el) => el.classList.contains('ro-item'));
+  const from = items.indexOf(drag.item), rects = items.map((el) => el.getBoundingClientRect()), r = rects[from];
+  // Die anderen Zeilen rücken um die Höhe der gezogenen Zeile samt Abstand, auch wenn Zeilen unterschiedlich hoch sind
+  const step = rects[from + 1] ? rects[from + 1].top - r.top : rects[from - 1] ? r.bottom - rects[from - 1].bottom : r.height;
+  Object.assign(drag, { items, from, to: from, rects, step, active: true });
+  drag.list.classList.add('is-dragging'); drag.item.classList.add('dragging');
+  if (navigator.vibrate) navigator.vibrate(10);
+}
+document.addEventListener('pointermove', (e) => {
+  if (!drag) return;
+  if (!drag.active) { if (Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) > 8) { clearTimeout(drag.timer); drag = null; } return; }
+  e.preventDefault();
+  const { rects, from } = drag, r = rects[from];
+  const dy = Math.max(rects[0].top - r.top - 8, Math.min(rects[rects.length - 1].bottom - r.bottom + 8, e.clientY - drag.y0));
+  drag.item.style.transform = 'translateY(' + dy + 'px)';
+  const center = r.top + r.height / 2 + dy;
+  let to = 0; rects.forEach((q, j) => { if (j !== from && q.top + q.height / 2 < center) to++; });
+  if (to === drag.to) return;
+  drag.to = to;
+  if (navigator.vibrate) navigator.vibrate(5);
+  drag.items.forEach((el, j) => {
+    if (j === from) return;
+    const off = from < to && j > from && j <= to ? -drag.step : to < from && j >= to && j < from ? drag.step : 0;
+    el.style.transform = off ? 'translateY(' + off + 'px)' : '';
+  });
+}, { passive: false });
+// Solange gezogen wird, darf die Seite nicht scrollen
+document.addEventListener('touchmove', (e) => { if (drag && drag.active) e.preventDefault(); }, { passive: false });
+document.addEventListener('contextmenu', (e) => { if (e.target.closest('.reorder > .ro-item')) e.preventDefault(); });
+function endDrag() {
+  if (!drag) return;
+  clearTimeout(drag.timer);
+  const d = drag; drag = null;
+  if (!d.active) return;
+  swallowClick = true; setTimeout(() => { swallowClick = false; }, 350);
+  d.item.classList.remove('dragging'); d.item.classList.add('dropping');
+  const R = d.rects, end = d.to > d.from ? R[d.to].bottom - R[d.from].bottom : d.to < d.from ? R[d.to].top - R[d.from].top : 0;
+  d.item.style.transform = end ? 'translateY(' + end + 'px)' : '';
+  setTimeout(() => { if (d.to !== d.from) reorderList(d.list.dataset.ro, d.from, d.to, d.list.dataset.tid); else { d.list.classList.remove('is-dragging'); d.item.classList.remove('dropping'); } }, 200);
+}
+document.addEventListener('pointerup', endDrag);
+document.addEventListener('pointercancel', endDrag);
+
 document.addEventListener('click', (ev) => {
   const el = ev.target.closest('[data-act]');
   if (!el || el.tagName === 'INPUT' || el.tagName === 'SELECT') return;
@@ -1499,6 +1580,15 @@ document.addEventListener('click', (ev) => {
   switch (act) {
     case 'tab': readInputsIntoRow(); ui.tab = d.id; ui.sheet = null; render(); window.scrollTo(0, 0); return;
     case 'open-session': ui.sheet = { type: 'session', id: d.id }; render(); return;
+    case 'ro-move': reorderList(d.ro, +d.i, +d.i + +d.d, d.tid); return;
+    case 'pre-swap': { if (blockedByDemo()) return; const t = nextTraining(); if (!t) return; ui.sheet = { type: 'pre-swap', tid: t.id, i: +d.i }; render(); return; }
+    case 'pre-pick': {
+      const u = lib().find((x) => x.id === d.id), t = trainingById(ui.sheet.tid); if (!u || !t) return;
+      const o = ensureOverride(t), old = o.uebungen[ui.sheet.i];
+      o.uebungen[ui.sheet.i] = JSON.parse(JSON.stringify(allPlanExercises().get(u.name) || exCopy(u)));
+      ui.sheet = null; save(); render(); toast((old ? old.name + ' → ' : '') + u.name); return;
+    }
+    case 'pre-reset': D.settings.vorschau = null; save(); render(); toast('Wie im Plan'); return;
     case 'se-edit': { if (blockedByDemo()) return; const s = D.sessions.find((x) => x.id === d.id); if (!s || s.demo) return; ui.se = { id: s.id, draft: seDraftFrom(s), dirty: false }; ui.sheet = { type: 'se-edit' }; render(); return; }
     case 'se-new': if (blockedByDemo()) return; ui.sheet = { type: 'se-choose' }; render(); return;
     case 'se-from': { const t = d.id ? trainingById(d.id) : null; ui.se = { id: null, draft: seNewDraft(t), dirty: true }; ui.sheet = { type: 'se-edit' }; render(); return; }
