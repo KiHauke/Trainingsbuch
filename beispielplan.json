@@ -1,0 +1,34 @@
+{
+  "format": 1,
+  "name": "Beispielplan Ober-/Unterkörper",
+  "modus": "reihenfolge",
+  "pauseSekunden": 120,
+  "trainings": [
+    {
+      "id": "A",
+      "name": "Oberkörper",
+      "wochentage": ["Mo", "Do"],
+      "uebungen": [
+        { "name": "Bankdrücken", "saetze": 3, "wdhMin": 8, "wdhMax": 10, "startGewicht": 50, "steigerung": 2.5, "aufwaermsaetze": 1, "pause": 150 },
+        { "name": "Schrägbankdrücken (KH)", "saetze": 3, "wdhMin": 10, "wdhMax": 12, "startGewicht": 18, "steigerung": 2 },
+        { "name": "Klimmzüge", "art": "koerpergewicht", "saetze": 3, "wdhMin": 6, "wdhMax": 10 },
+        { "name": "Rudern am Kabel", "saetze": 3, "wdhMin": 10, "wdhMax": 12, "startGewicht": 45, "steigerung": 5 },
+        { "name": "Schulterdrücken (KH)", "saetze": 3, "wdhMin": 8, "wdhMax": 12, "startGewicht": 14, "steigerung": 2 },
+        { "name": "Bizepscurls (KH)", "saetze": 2, "wdhMin": 10, "wdhMax": 12, "startGewicht": 10, "steigerung": 1, "pause": 90 }
+      ]
+    },
+    {
+      "id": "B",
+      "name": "Unterkörper",
+      "wochentage": ["Di", "Fr"],
+      "uebungen": [
+        { "name": "Kniebeugen", "saetze": 3, "wdhMin": 6, "wdhMax": 8, "startGewicht": 60, "steigerung": 2.5, "aufwaermsaetze": 2, "pause": 180 },
+        { "name": "Rumänisches Kreuzheben", "saetze": 3, "wdhMin": 8, "wdhMax": 10, "startGewicht": 50, "steigerung": 2.5 },
+        { "name": "Beinstrecker", "saetze": 3, "wdhMin": 10, "wdhMax": 12, "startGewicht": 35, "steigerung": 5, "pause": 90 },
+        { "name": "Beinbeuger", "saetze": 3, "wdhMin": 10, "wdhMax": 12, "startGewicht": 30, "steigerung": 5, "pause": 90 },
+        { "name": "Wadenheben", "saetze": 3, "wdhMin": 12, "wdhMax": 15, "startGewicht": 40, "steigerung": 5, "pause": 60 },
+        { "name": "Crunches", "art": "koerpergewicht", "saetze": 2, "wdhMin": 12, "wdhMax": 20, "pause": 60 }
+      ]
+    }
+  ]
+}

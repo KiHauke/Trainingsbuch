@@ -1,0 +1,43 @@
+# Trainingsbuch
+
+Eine Trainings-App fürs iPhone, die komplett offline im Browser läuft. Sie führt durchs Training, schlägt Gewicht und Wiederholungen vor, startet nach jedem Satz die Pause und zeigt in der Analyse, wie du dich entwickelst.
+
+Alle Trainings- und Körperdaten bleiben auf dem Gerät. In diesem Repository liegen keine persönlichen Daten, nur der Programmcode und ein Beispielplan.
+
+## Funktionen
+
+- Trainingspläne als JSON-Datei importieren (Format: [PLAN-FORMAT.md](PLAN-FORMAT.md), Beispiel: [beispielplan.json](beispielplan.json))
+- Ablauf wählbar: Reihenfolge (A, B, A …) oder feste Wochentage
+- Kurze Abfrage vor dem Training: Schlaf und Energie von 1 bis 5
+- Satz-Tabelle mit den Werten vom letzten Mal, Aufwärmsätzen (W) und Häkchen
+- Vorschläge nach doppelter Progression
+- Pausentimer nach jedem Satz (Standard 2 Minuten, pro Übung anpassbar, ±15 s), Ton am Ende, Bildschirm bleibt an
+- Übungen tauschen, Reihenfolge ändern, überspringen, feste Notiz pro Übung
+- Körpergewichtsübungen mit reinen Wiederholungen
+- Trainingsende mit Sterne-Bewertung, Dauer, Volumen und neuen Rekorden
+- Analyse pro Übung: höchstes Gewicht, geschätztes 1RM, Volumen, Rekorde, Zusammenhänge mit der Bewertung (ab 8 bewerteten Trainings)
+- Körpergewicht mit 7-Tage-Schnitt und Zielgewicht
+- Sicherung als eine Datei (`trainingsbuch-sicherung.json`), die du in „Dateien“ ablegst und jedes Mal ersetzt
+
+## Veröffentlichen mit GitHub Pages
+
+1. Neues öffentliches Repository anlegen, z. B. `trainingsbuch`.
+2. Alle Dateien aus diesem Ordner hochladen (auch den Ordner `icons`).
+3. Im Repository: **Settings → Pages → Branch: main, Ordner: / (root) → Save**.
+4. Nach ein bis zwei Minuten ist die App unter `https://<dein-name>.github.io/trainingsbuch/` erreichbar.
+
+## Auf dem iPhone installieren
+
+1. Die Adresse in **Safari** öffnen.
+2. **Teilen → Zum Home-Bildschirm**.
+3. Die App vom Home-Bildschirm starten. Ab dann funktioniert sie auch ohne Internet.
+
+## Grenzen einer Web-App auf dem iPhone
+
+- Der Ton am Ende der Pause kommt nur, solange die App offen ist. Darum bleibt der Bildschirm während des Trainings an.
+- Das iPhone kann bei einer Web-App nicht vibrieren, und der Timer erscheint nicht in der Dynamic Island.
+- Die Daten liegen im Speicher der App. Wenn du die App vom Home-Bildschirm löschst, sind sie weg. Deshalb nach dem Training sichern.
+
+## Updates
+
+Nach einer Änderung am Code in `sw.js` die Versionsnummer in `CACHE` erhöhen (z. B. `trainingsbuch-1.0.1`). Sonst zeigt das iPhone weiter die alte Version aus dem Zwischenspeicher.
