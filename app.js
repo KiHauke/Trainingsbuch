@@ -1,7 +1,7 @@
 /* Trainingsbuch – Offline-Fitness-App. Alle Daten bleiben im Browser des Geräts. */
 'use strict';
 
-const APP_VERSION = '1.0.5';
+const APP_VERSION = '1.0.6';
 const STORE_KEY = 'trainingsbuch.v1';
 const BACKUP_NAME = 'trainingsbuch-sicherung.json';
 const DAYS = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
@@ -87,6 +87,7 @@ function ask(msg, ok = 'OK', opt = {}) {
 const info = (msg) => ask(msg, 'OK', { info: true });
 
 const ICON = {
+  book: '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5z"/><path d="M5 19.5A1.5 1.5 0 0 0 6.5 21H19v-3"/><path d="M9 7.5h6M9 11h4"/></svg>',
   dots: '<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>',
   check: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>',
   gear: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>',
@@ -465,6 +466,7 @@ function render() {
   const app = $('#app');
   let html = '';
   if (ui.tab === 'training') html = D.active || ui.saved ? (ui.finishing || ui.saved ? viewFinish() : viewWorkout()) : viewHome();
+  else if (ui.tab === 'tagebuch') html = viewTagebuch();
   else if (ui.tab === 'analyse') html = viewAnalyse();
   else html = viewGewicht();
   // Ein Sheet fährt nur beim Öffnen hoch. Wird es nur neu gezeichnet, bleibt es stehen und behält seine Scrollposition.
@@ -485,7 +487,57 @@ function render() {
 
 function viewTabbar() {
   const t = (id, label, icon) => '<button class="tab press" data-act="tab" data-id="' + id + '"' + (ui.tab === id ? ' aria-current="page"' : '') + '>' + icon + label + '</button>';
-  return '<nav class="tabbar" aria-label="Bereiche"><div class="tabbar-in">' + t('training', 'Training', ICON.dumbbell) + t('analyse', 'Analyse', ICON.chart) + t('gewicht', 'Gewicht', ICON.scale) + '</div></nav>';
+  return '<nav class="tabbar" aria-label="Bereiche"><div class="tabbar-in">' + t('training', 'Training', ICON.dumbbell) + t('tagebuch', 'Tagebuch', ICON.book) + t('analyse', 'Analyse', ICON.chart) + t('gewicht', 'Gewicht', ICON.scale) + '</div></nav>';
+}
+
+/* ---------- Tagebuch ---------- */
+
+const fmtTime = (ts) => new Date(ts).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+function sessionRow(s) {
+  const tot = s.exercises.reduce((a, e) => a + e.sets.filter((x) => !x.warm).reduce((b, x) => b + x.kg * x.reps, 0), 0);
+  return '<button class="list-row row-btn press" data-act="open-session" data-id="' + esc(s.id) + '"><div class="grow"><div>' + esc(s.trainingId) + ' · ' + esc(s.trainingName) + (s.demo ? ' <span class="sub">· Beispiel</span>' : '') + '</div>' +
+    '<div class="sub num">' + esc(fmtDate(s.start)) + ', ' + fmtTime(s.start) + ' · ' + fmtMin((s.end - s.start) / 1000) + '</div></div>' +
+    '<div class="sub num" style="text-align:right;white-space:nowrap"><div>' + (tot ? fmtInt(tot) + ' kg' : '') + '</div><div' + (s.sterne ? ' aria-label="' + s.sterne + ' von 5 Sternen"' : '') + '>' + (s.sterne ? '★ ' + s.sterne : '') + '</div></div><span class="chev" aria-hidden="true">›</span></button>';
+}
+function viewTagebuch() {
+  let h = '<div class="screen"><h1 class="large-title">Tagebuch</h1>';
+  if (!D.sessions.length) return h + '<div class="card pad"><div class="headline">Noch keine Trainings</div><div class="sub">Jedes Training, das du speicherst, landet hier mit allen Sätzen.</div></div></div>';
+  const byMonth = new Map();
+  [...D.sessions].reverse().forEach((s) => {
+    const k = new Date(s.start).toLocaleDateString('de-DE', { month: 'long', year: 'numeric' });
+    if (!byMonth.has(k)) byMonth.set(k, []);
+    byMonth.get(k).push(s);
+  });
+  byMonth.forEach((list, month) => {
+    h += '<div class="section-head"><span class="caps">' + esc(month) + '</span><span class="sub num">' + list.length + (list.length === 1 ? ' Training' : ' Trainings') + '</span></div><div class="card">' + list.map(sessionRow).join('') + '</div>';
+  });
+  return h + '</div>';
+}
+function viewSessionSheet(head, id) {
+  const si = D.sessions.findIndex((x) => x.id === id), s = D.sessions[si];
+  if (!s) return head('Training') + '<div class="card pad sub">Dieses Training gibt es nicht mehr.</div>';
+  const best = {}; // Bestwerte aller früheren Trainings, um Rekorde zu markieren
+  D.sessions.slice(0, si).forEach((o) => o.exercises.forEach((e) => e.sets.forEach((x) => { if (!x.warm) best[e.name] = Math.max(best[e.name] || 0, e.art === 'gewicht' ? e1rm(x.kg, x.reps) : x.reps); })));
+  let vol = 0, sets = 0;
+  s.exercises.forEach((e) => e.sets.forEach((x) => { if (!x.warm) { sets++; vol += x.kg * x.reps; } }));
+  const zeit = tageszeitOf(s.start);
+  let b = head(s.trainingId + ' · ' + s.trainingName);
+  b += '<div class="sub num" style="margin-top:-6px">' + esc(new Date(s.start).toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })) + ', ' + fmtTime(s.start) + '–' + fmtTime(s.end) + ' · ' + zeit.label + (s.demo ? ' · Beispiel' : '') + '</div>';
+  b += '<div class="card stats num"><div><div class="k">Dauer</div><div class="v">' + fmtMin((s.end - s.start) / 1000) + '</div></div><div><div class="k">Volumen</div><div class="v">' + fmtInt(vol) + ' kg</div></div><div><div class="k">Sätze</div><div class="v">' + sets + '</div></div></div>';
+  const lvl = (v) => (v ? v + ' von 5' : '–');
+  b += '<div class="card"><div class="list-row"><div class="grow">Bewertung</div><div style="color:#B07A00;letter-spacing:2px" aria-label="' + (s.sterne || 0) + ' von 5 Sternen">' + (s.sterne ? '★'.repeat(s.sterne) + '<span style="color:#C7C7CC">' + '★'.repeat(5 - s.sterne) + '</span>' : '–') + '</div></div><div class="list-row"><div class="grow">Schlaf</div><div class="num">' + lvl(s.schlaf) + '</div></div><div class="list-row"><div class="grow">Energie vorher</div><div class="num">' + lvl(s.energie) + '</div></div></div>';
+  s.exercises.forEach((e) => {
+    const bw = e.art === 'koerpergewicht';
+    const work = e.sets.filter((x) => !x.warm);
+    const top = work.length ? Math.max(...work.map((x) => (bw ? x.reps : e1rm(x.kg, x.reps)))) : 0;
+    const pr = best[e.name] > 0 && top > best[e.name];
+    let n = 0;
+    const rows = e.sets.map((x) => '<div class="tr' + (bw ? ' bw' : '') + ' num"><div class="lbl' + (x.warm ? ' w' : '') + '">' + (x.warm ? 'W' : ++n) + '</div><div class="prev">' + (!x.warm && !bw && x.reps ? '1RM ' + fmtKg(Math.round(e1rm(x.kg, x.reps) * 10) / 10) : '') + '</div><div class="val">' + (bw ? '' : fmtKg(x.kg)) + '</div><div class="val">' + x.reps + '</div><div></div></div>').join('');
+    b += '<div class="card sets"><div style="padding:12px 12px 4px;display:flex;align-items:baseline;gap:8px"><div class="headline" style="flex:1">' + esc(e.name) + '</div>' + (pr ? '<span class="badge">Rekord</span>' : '') + '</div>' +
+      '<div class="tr th' + (bw ? ' bw' : '') + '"><div class="caps">Satz</div><div></div><div class="caps">' + (bw ? '' : 'kg') + '</div><div class="caps">Wdh.</div><div></div></div>' + rows + '</div>';
+  });
+  if (!s.demo) b += '<button class="btn press danger" style="width:100%" data-act="del-session" data-id="' + esc(s.id) + '">Training löschen</button>';
+  return b;
 }
 
 function trainedDays() { const s = new Set(); D.sessions.forEach((x) => s.add(dayKey(x.start))); return s; }
@@ -534,10 +586,7 @@ function viewHome() {
   h += viewDays30();
   const recent = D.sessions.slice(-5).reverse();
   if (recent.length) {
-    h += '<div class="section-head"><span class="caps">Zuletzt</span></div><div class="card">' + recent.map((s) => {
-      const st = s.sterne ? ' · ' + '★'.repeat(s.sterne) : '';
-      return '<div class="list-row"><div class="grow"><div>' + esc(s.trainingId) + ' · ' + esc(s.trainingName) + '</div><div class="sub num">' + esc(fmtDate(s.start)) + ' · ' + fmtMin((s.end - s.start) / 1000) + st + '</div></div></div>';
-    }).join('') + '</div>';
+    h += '<div class="section-head"><span class="caps">Zuletzt</span><button class="btn link press" style="height:28px" data-act="tab" data-id="tagebuch">Alle im Tagebuch</button></div><div class="card">' + recent.map(sessionRow).join('') + '</div>';
   }
   return h + '</div>';
 }
@@ -679,6 +728,7 @@ function viewAnalyse() {
   const rated = D.sessions.filter((s) => s.sterne);
   const avgStars = rated.length ? rated.reduce((a, s) => a + s.sterne, 0) / rated.length : null;
   h += '<div class="kv num"><div class="card"><div class="caps">Trainings</div><div class="v">' + n + '</div></div><div class="card"><div class="caps">Letzte 30 Tage</div><div class="v">' + last30 + '</div></div><div class="card"><div class="caps">Ø Bewertung</div><div class="v">' + (avgStars ? avgStars.toLocaleString('de-DE', { maximumFractionDigits: 1 }) + ' ★' : '–') + '</div></div><div class="card"><div class="caps">Ø Dauer</div><div class="v">' + fmtMin(D.sessions.reduce((a, s) => a + (s.end - s.start), 0) / n / 1000) + '</div></div></div>';
+  h += viewKraft();
   h += viewTageszeit();
   const names = [];
   D.sessions.forEach((s) => s.exercises.forEach((e) => { if (!names.includes(e.name) && e.sets.some((x) => !x.warm)) names.push(e.name); }));
@@ -701,6 +751,63 @@ function viewAnalyse() {
   }
   h += viewCorrelations();
   return h + '</div>';
+}
+
+/* ---------- Kraftentwicklung gesamt ---------- */
+
+// Verketteter Wochenindex (Start = 100): Pro Woche zählt, wie sich jede Übung gegenüber der Vorwoche verändert hat.
+// Gemessen wird das geschätzte 1RM, bei Körpergewicht die besten Wiederholungen. Neue Übungen verzerren so nichts,
+// und Übungen, die eine Woche fehlen, behalten ihren letzten Wert.
+const weekStart = (ts) => { const d = new Date(ts); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d.getTime(); };
+function kraftIndex(filter) {
+  const perEx = {};
+  D.sessions.forEach((s) => s.exercises.forEach((e) => {
+    if (filter && !filter(e.name)) return;
+    const work = e.sets.filter((x) => !x.warm); if (!work.length) return;
+    const m = e.art === 'gewicht' ? Math.max(...work.map((x) => e1rm(x.kg, x.reps))) : Math.max(...work.map((x) => x.reps));
+    if (!(m > 0)) return;
+    const w = weekStart(s.start);
+    perEx[e.name] = perEx[e.name] || {};
+    perEx[e.name][w] = Math.max(perEx[e.name][w] || 0, m);
+  }));
+  const names = Object.keys(perEx);
+  if (!names.length) return { pts: [], n: 0 };
+  const weeks = [...new Set(names.flatMap((n) => Object.keys(perEx[n]).map(Number)))].sort((a, b) => a - b);
+  const last = {}; let idx = 100; const pts = [];
+  weeks.forEach((w, i) => {
+    const cur = {};
+    names.forEach((n) => { if (perEx[n][w] != null) cur[n] = perEx[n][w]; else if (last[n] != null) cur[n] = last[n]; });
+    if (i > 0) {
+      const ch = names.filter((n) => last[n] != null && cur[n] != null).map((n) => cur[n] / last[n]);
+      if (ch.length) idx *= ch.reduce((a, b) => a + b, 0) / ch.length;
+    }
+    Object.assign(last, cur);
+    pts.push({ x: w, y: Math.round(idx * 10) / 10 });
+  });
+  return { pts, n: names.length };
+}
+function viewKraft() {
+  let h = '<div class="section-head"><span class="caps">Kraftentwicklung gesamt</span></div>';
+  const all = kraftIndex();
+  if (all.pts.length < 2) return h + '<div class="card pad sub">Ab zwei Trainingswochen siehst du hier, wie sich deine Kraft über alle Übungen hinweg entwickelt.</div>';
+  const fmtCh = (v) => (v > 0 ? '+' : v < 0 ? '−' : '±') + Math.abs(v).toLocaleString('de-DE', { maximumFractionDigits: 1, minimumFractionDigits: 1 }) + ' %';
+  const first = all.pts[0].y, lastY = all.pts[all.pts.length - 1].y;
+  const ref4 = all.pts[Math.max(0, all.pts.length - 5)].y;
+  h += '<div class="card pad" style="display:flex;flex-direction:column;gap:6px"><div style="display:flex;align-items:baseline;gap:10px"><span class="num" style="font-size:34px;font-weight:700;letter-spacing:-0.02em;color:' + (lastY >= first ? 'var(--accent)' : 'var(--warm)') + '">' + fmtCh(lastY / first * 100 - 100) + '</span><span class="sub">seit ' + esc(new Date(all.pts[0].x).toLocaleDateString('de-DE', { day: 'numeric', month: 'long' })) + '</span></div>' +
+    '<div class="sub num">Letzte 4 Wochen: ' + fmtCh(lastY / ref4 * 100 - 100) + ' · aus ' + all.n + ' Übungen</div>' +
+    lineChart(all.pts, { label: 'Kraftindex über alle Übungen, Start 100' }) + '</div>';
+  // nach Bereichen des Plans
+  if (D.plan && D.plan.trainings.length > 1) {
+    const rows = D.plan.trainings.map((t) => {
+      const set = new Set(t.uebungen.map((u) => u.name));
+      const k = kraftIndex((n) => set.has(n));
+      if (k.pts.length < 2) return '';
+      const ch = k.pts[k.pts.length - 1].y / k.pts[0].y * 100 - 100;
+      return '<div class="list-row num"><div class="grow">' + esc(t.name) + '<div class="sub">' + k.n + ' Übungen</div></div><div style="font-weight:600;color:' + (ch >= 0 ? 'var(--accent)' : 'var(--warm)') + '">' + fmtCh(ch) + '</div></div>';
+    }).join('');
+    if (rows) h += '<div class="card">' + rows + '</div>';
+  }
+  return h + '<div class="sub" style="padding:0 4px">Start = 100. Pro Woche zählt, wie sich jede Übung gegenüber der Vorwoche verändert hat: das geschätzte 1RM, bei Körpergewicht die besten Wiederholungen. Neu hinzugekommene Übungen verfälschen den Wert so nicht.</div>';
 }
 
 /* ---------- Tageszeit ---------- */
@@ -878,6 +985,8 @@ function viewSheet(enter) {
     b = head('Pause für ' + curEx().name) + '<div class="card stepper"><div class="caps">Sekunden</div><div class="ctl"><button class="press" data-act="pause-step" data-d="-15" aria-label="15 Sekunden weniger">−</button><input id="in-pause" inputmode="numeric" aria-label="Pause in Sekunden" value="' + s.sec + '"><button class="press" data-act="pause-step" data-d="15" aria-label="15 Sekunden mehr">+</button></div></div><button class="btn primary press" data-act="pause-save">Für diese Übung speichern</button>';
   } else if (s.type === 'add-set') {
     b = head('Satz hinzufügen') + '<button class="btn primary press" data-act="add" data-warm="0">Arbeitssatz</button><button class="btn press" style="width:100%" data-act="add" data-warm="1">Aufwärmsatz</button>';
+  } else if (s.type === 'session') {
+    b = viewSessionSheet(head, s.id);
   } else if (s.type === 'settings') {
     b = viewSettings(head);
   }
@@ -962,6 +1071,14 @@ document.addEventListener('click', (ev) => {
   if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
   switch (act) {
     case 'tab': readInputsIntoRow(); ui.tab = d.id; ui.sheet = null; render(); window.scrollTo(0, 0); return;
+    case 'open-session': ui.sheet = { type: 'session', id: d.id }; render(); return;
+    case 'del-session':
+      ask('Dieses Training endgültig löschen? Es verschwindet auch aus der Analyse.', 'Löschen', { danger: true }).then((ok) => {
+        if (!ok) return;
+        D.sessions = D.sessions.filter((x) => x.id !== d.id || x.demo);
+        ui.sheet = null; save(); render(); toast('Training gelöscht');
+      });
+      return;
     case 'close': ui.sheet = null; render(); return;
     case 'open-settings': ui.sheet = { type: 'settings' }; render(); return;
     case 'sample-plan-empty': ui.sheet = null; loadSamplePlan(); return;
