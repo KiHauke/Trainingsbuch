@@ -1,7 +1,7 @@
 /* Trainingsbuch – Offline-Fitness-App. Alle Daten bleiben im Browser des Geräts. */
 'use strict';
 
-const APP_VERSION = '1.0.7';
+const APP_VERSION = '1.0.9';
 const STORE_KEY = 'trainingsbuch.v1';
 const BACKUP_NAME = 'trainingsbuch-sicherung.json';
 const DAYS = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
@@ -90,7 +90,7 @@ const ICON = {
   book: '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5z"/><path d="M5 19.5A1.5 1.5 0 0 0 6.5 21H19v-3"/><path d="M9 7.5h6M9 11h4"/></svg>',
   dots: '<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>',
   check: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>',
-  gear: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>',
+  gear: '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>',
   dumbbell: '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M2.5 12h2M19.5 12h2M6.5 7.5v9M17.5 7.5v9M9 9.5v5M15 9.5v5M9 12h6"/></svg>',
   chart: '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 19V12M10 19V6M15 19v-9M20 19V4"/></svg>',
   scale: '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8.5 10a5 5 0 0 1 7 0M12 10.5l1.5-2"/></svg>',
@@ -621,6 +621,7 @@ function render() {
   if (ui.tab === 'training') html = D.active || ui.saved ? (ui.finishing || ui.saved ? viewFinish() : viewWorkout()) : viewHome();
   else if (ui.tab === 'tagebuch') html = viewTagebuch();
   else if (ui.tab === 'analyse') html = viewAnalyse();
+  else if (ui.tab === 'einstellungen') html = '<div class="screen">' + viewSettings(() => '<h1 class="large-title">Einstellungen</h1>') + '</div>';
   else html = viewGewicht();
   // Ein Sheet fährt nur beim Öffnen hoch. Wird es nur neu gezeichnet, bleibt es stehen und behält seine Scrollposition.
   const oldSheet = app.querySelector('.sheet');
@@ -640,7 +641,7 @@ function render() {
 
 function viewTabbar() {
   const t = (id, label, icon) => '<button class="tab press" data-act="tab" data-id="' + id + '"' + (ui.tab === id ? ' aria-current="page"' : '') + '>' + icon + label + '</button>';
-  return '<nav class="tabbar" aria-label="Bereiche"><div class="tabbar-in">' + t('training', 'Training', ICON.dumbbell) + t('tagebuch', 'Tagebuch', ICON.book) + t('analyse', 'Analyse', ICON.chart) + t('gewicht', 'Gewicht', ICON.scale) + '</div></nav>';
+  return '<nav class="tabbar" aria-label="Bereiche"><div class="tabbar-in">' + t('training', 'Training', ICON.dumbbell) + t('tagebuch', 'Tagebuch', ICON.book) + t('analyse', 'Analyse', ICON.chart) + t('gewicht', 'Gewicht', ICON.scale) + t('einstellungen', 'Einstellungen', ICON.gear) + '</div></nav>';
 }
 
 /* ---------- Tagebuch ---------- */
@@ -705,7 +706,7 @@ function viewDays30() {
 }
 
 function viewHome() {
-  let h = '<div class="screen"><div class="section-head" style="padding:0 0 4px"><h1 class="large-title">Training</h1><button class="icon-btn press" data-act="open-settings" aria-label="Einstellungen">' + ICON.gear + '</button></div>';
+  let h = '<div class="screen"><div class="section-head" style="padding:0 0 4px"><h1 class="large-title">Training</h1></div>';
   const realSessions = D.sessions.filter((s) => !s.demo).length;
   if (hasDemo()) {
     h += '<div class="banner" style="background:var(--accent-soft);color:var(--accent-soft-text)"><span style="flex:1">Du siehst Beispieldaten. Eigene Trainings und Werte kannst du erst nach dem Entfernen eintragen.</span><button class="btn press" data-act="demo-remove">Entfernen</button></div>';
@@ -850,7 +851,8 @@ function weightOn(day) {
 function lineChart(pts, opt = {}) {
   if (pts.length < 2) return '<div class="sub" style="padding:8px 0">Ab zwei Einträgen gibt es hier eine Kurve.</div>';
   const W = 340, H = 150, L = 34, R = 8, T = 10, B = 22;
-  const xs = pts.map((p) => p.x), allY = pts.map((p) => p.y).concat(opt.goal != null ? [opt.goal] : []).concat((opt.line || []).map((p) => p.y));
+  const extra = (opt.extra || []).filter((e) => e.pts.length >= 2);
+  const xs = pts.map((p) => p.x), allY = pts.map((p) => p.y).concat(opt.goal != null ? [opt.goal] : []).concat((opt.line || []).map((p) => p.y)).concat(...extra.map((e) => e.pts.map((p) => p.y)));
   let y0 = Math.min(...allY), y1 = Math.max(...allY);
   if (y0 === y1) { y0 -= 1; y1 += 1; }
   const padY = (y1 - y0) * 0.1; y0 -= padY; y1 += padY;
@@ -861,6 +863,7 @@ function lineChart(pts, opt = {}) {
   [y0 + padY, (y0 + y1) / 2, y1 - padY].forEach((v) => { s += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + Y(v).toFixed(1) + '" y2="' + Y(v).toFixed(1) + '" stroke="#E5E5EA"/><text x="' + (L - 4) + '" y="' + (Y(v) + 4).toFixed(1) + '" font-size="10" text-anchor="end" fill="#6C6C70">' + fmtKg(Math.round(v * 10) / 10) + '</text>'; });
   if (opt.goal != null) s += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + Y(opt.goal).toFixed(1) + '" y2="' + Y(opt.goal).toFixed(1) + '" stroke="#1F7A3A" stroke-dasharray="4 4"/>';
   if (opt.dots) pts.forEach((p) => { s += '<circle cx="' + X(p.x).toFixed(1) + '" cy="' + Y(p.y).toFixed(1) + '" r="2.5" fill="#AEAEB2"/>'; });
+  extra.forEach((e) => { s += '<path d="' + path(e.pts) + '" fill="none" stroke="' + e.color + '" stroke-width="2" stroke-dasharray="' + (e.dash || '') + '" stroke-linejoin="round" stroke-linecap="round"/>'; });
   const main = opt.line || pts;
   s += '<path d="' + path(main) + '" fill="none" stroke="#0B4AA2" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>';
   if (!opt.dots) main.forEach((p) => { s += '<circle cx="' + X(p.x).toFixed(1) + '" cy="' + Y(p.y).toFixed(1) + '" r="3" fill="#0B4AA2"/>'; });
@@ -944,7 +947,30 @@ function viewKraft() {
   const ref4 = all.pts[Math.max(0, all.pts.length - 5)].y;
   h += '<div class="card pad" style="display:flex;flex-direction:column;gap:6px"><div style="display:flex;align-items:baseline;gap:10px"><span class="num" style="font-size:34px;font-weight:700;letter-spacing:-0.02em;color:' + (lastY >= first ? 'var(--accent)' : 'var(--warm)') + '">' + fmtCh(lastY / first * 100 - 100) + '</span><span class="sub">seit ' + esc(new Date(all.pts[0].x).toLocaleDateString('de-DE', { day: 'numeric', month: 'long' })) + '</span></div>' +
     '<div class="sub num">Letzte 4 Wochen: ' + fmtCh(lastY / ref4 * 100 - 100) + ' · aus ' + all.n + ' Übungen</div>' +
-    lineChart(all.pts, { label: 'Kraftindex über alle Übungen, Start 100' }) + '</div>';
+    (() => {
+      // Körpergewicht als Wochenschnitt, ebenfalls ab 100, damit beide Linien vergleichbar sind
+      const wpts = [];
+      all.pts.forEach((p) => {
+        const from = dayKey(p.x), to = dayKey(p.x + 6 * 864e5);
+        const ws = D.weights.filter((w) => w.date >= from && w.date <= to);
+        if (ws.length) wpts.push({ x: p.x, kg: ws.reduce((a, w) => a + w.kg, 0) / ws.length });
+      });
+      const wIdx = wpts.length >= 2 ? wpts.map((p) => ({ x: p.x, y: Math.round(p.kg / wpts[0].kg * 1000) / 10 })) : [];
+      const show = wIdx.length > 0 && D.settings.kraftGewicht !== false;
+      let out = lineChart(all.pts, { label: show ? 'Kraftindex und Körpergewicht, Start jeweils 100' : 'Kraftindex über alle Übungen, Start 100', extra: show ? [{ pts: wIdx, color: '#A14800', dash: '5 4' }] : [] });
+      out += '<div class="legend"><span><i style="background:#0B4AA2"></i>Kraft</span>' + (show ? '<span><i class="dash"></i>Körpergewicht</span>' : '') + '</div>';
+      if (wIdx.length) out += '<label class="list-row" style="padding:4px 0;border:none;min-height:44px"><span class="grow">Körpergewicht anzeigen</span><input type="checkbox" class="toggle" data-act="kraft-gewicht"' + (show ? ' checked' : '') + '></label>';
+      if (show) {
+        const wCh = wIdx[wIdx.length - 1].y - 100;
+        const kFirst = all.pts.find((p) => p.x === wIdx[0].x).y, kLast = all.pts.find((p) => p.x === wIdx[wIdx.length - 1].x).y;
+        const rel = (kLast / kFirst) / (wpts[wpts.length - 1].kg / wpts[0].kg) * 100 - 100;
+        out += '<div class="sub num">Körpergewicht im selben Zeitraum: ' + fmtCh(wCh) + ' (' + fmtKg(Math.round(wpts[0].kg * 10) / 10) + ' → ' + fmtKg(Math.round(wpts[wpts.length - 1].kg * 10) / 10) + ' kg)</div>';
+        out += '<div class="sub num">Kraft pro kg Körpergewicht: <b style="color:' + (rel >= 0 ? 'var(--accent)' : 'var(--warm)') + '">' + fmtCh(rel) + '</b></div>';
+      } else if (!wIdx.length) {
+        out += '<div class="sub">Trag dein Gewicht unter „Gewicht“ ein, dann erscheint es hier als zweite Linie.</div>';
+      }
+      return out;
+    })() + '</div>';
   // nach Bereichen des Plans
   if (D.plan && D.plan.trainings.length > 1) {
     const rows = D.plan.trainings.map((t) => {
@@ -1145,8 +1171,6 @@ function viewSheet(enter) {
     b = head('Satz hinzufügen') + '<button class="btn primary press" data-act="add" data-warm="0">Arbeitssatz</button><button class="btn press" style="width:100%" data-act="add" data-warm="1">Aufwärmsatz</button>';
   } else if (s.type === 'session') {
     b = viewSessionSheet(head, s.id);
-  } else if (s.type === 'settings') {
-    b = viewSettings(head);
   }
   const cls = enter ? ' enter' : '';
   return '<div class="backdrop' + cls + '" data-act="close"></div><div class="sheet' + cls + '" role="dialog" aria-modal="true">' + b + '</div>';
@@ -1242,11 +1266,11 @@ document.addEventListener('click', (ev) => {
       });
       return;
     case 'close':
-      if (ui.sheet && ui.sheet.type === 'plan') { readPlanInputs(); if (ui.draftDirty) { ask('Änderungen am Plan verwerfen?', 'Verwerfen', { danger: true }).then((ok) => { if (ok) { ui.draft = null; ui.sheet = { type: 'settings' }; render(); } }); return; } ui.draft = null; }
+      if (ui.sheet && ui.sheet.type === 'plan') { readPlanInputs(); if (ui.draftDirty) { ask('Änderungen am Plan verwerfen?', 'Verwerfen', { danger: true }).then((ok) => { if (ok) { ui.draft = null; ui.sheet = null; render(); } }); return; } ui.draft = null; }
       ui.sheet = ui.sheet && ui.sheet.back ? ui.sheet.back : null; render(); return;
-    case 'plan-new': if (D.plan && ui.sheet && ui.sheet.type === 'settings') { ask('Einen neuen, leeren Plan erstellen? Dein jetziger Plan wird beim Speichern ersetzt, deine Trainings bleiben.', 'Neuer Plan').then((ok) => { if (ok) openPlanEditor(true); }); return; } openPlanEditor(true); return;
+    case 'plan-new': if (D.plan && ui.tab === 'einstellungen') { ask('Einen neuen, leeren Plan erstellen? Dein jetziger Plan wird beim Speichern ersetzt, deine Trainings bleiben.', 'Neuer Plan').then((ok) => { if (ok) openPlanEditor(true); }); return; } openPlanEditor(true); return;
     case 'plan-edit': openPlanEditor(false); return;
-    case 'plan-cancel': readPlanInputs(); if (ui.draftDirty) { ask('Änderungen am Plan verwerfen?', 'Verwerfen', { danger: true }).then((ok) => { if (ok) { ui.draft = null; ui.sheet = D.plan ? { type: 'settings' } : null; render(); } }); return; } ui.draft = null; ui.sheet = D.plan ? { type: 'settings' } : null; render(); return;
+    case 'plan-cancel': readPlanInputs(); if (ui.draftDirty) { ask('Änderungen am Plan verwerfen?', 'Verwerfen', { danger: true }).then((ok) => { if (ok) { ui.draft = null; ui.sheet = null; render(); } }); return; } ui.draft = null; ui.sheet = null; render(); return;
     case 'plan-save': savePlanDraft(); return;
     case 'pt-add': { readPlanInputs(); const used = new Set(ui.draft.trainings.map((t) => t.id)); let c = 65; while (used.has(String.fromCharCode(c))) c++; const id = String.fromCharCode(c); ui.draft.trainings.push({ id, name: 'Training ' + id, wochentage: [], uebungen: [] }); ui.draftDirty = true; render(); return; }
     case 'pt-del': { readPlanInputs(); const t = ui.draft.trainings[+d.t]; ask('Training „' + t.id + ' · ' + t.name + '“ aus dem Plan entfernen?', 'Entfernen', { danger: true }).then((ok) => { if (ok) { ui.draft.trainings.splice(+d.t, 1); ui.draftDirty = true; render(); } }); return; }
@@ -1255,13 +1279,13 @@ document.addEventListener('click', (ev) => {
     case 'pe-move': { readPlanInputs(); const list = ui.draft.trainings[+d.t].uebungen, i = +d.i, j = i + +d.d; if (j < 0 || j >= list.length) return; [list[i], list[j]] = [list[j], list[i]]; ui.draftDirty = true; render(); return; }
     case 'pe-del': readPlanInputs(); ui.draft.trainings[+d.t].uebungen.splice(+d.i, 1); ui.draftDirty = true; render(); return;
     case 'pick': { const u = lib().find((x) => x.id === d.id); if (!u) return; ui.draft.trainings[ui.sheet.t].uebungen.push(exCopy(u)); ui.draftDirty = true; ui.sheet = { type: 'plan' }; render(); toast(u.name + ' hinzugefügt'); return; }
-    case 'library': ui.sheet = { type: 'library', back: { type: 'settings' } }; render(); return;
+    case 'library': ui.sheet = { type: 'library' }; render(); return;
     case 'lib-edit': { const u = lib().find((x) => x.id === d.id); if (!u) return; ui.sheet = { type: 'ex', target: { kind: 'lib', id: u.id }, form: Object.assign({}, u), back: ui.sheet }; render(); return; }
     case 'ex-new': ui.sheet = { type: 'ex', target: { kind: 'new', addTo: d.add != null ? +d.add : null }, form: { name: '', art: 'gewicht', gruppe: 'Sonstiges', saetze: 3, wdhMin: 8, wdhMax: 12, aufwaermsaetze: 0, startGewicht: 0, steigerung: 2.5, pause: null, notiz: '' }, back: ui.sheet }; render(); return;
     case 'f-art': readExForm(); ui.sheet.form.art = d.v; render(); return;
     case 'ex-save': saveExForm(); return;
     case 'ex-del': { const id = ui.sheet.target.id; ask('Diese Übung aus dem Übungsspeicher löschen? Pläne und vergangene Trainings bleiben unverändert.', 'Löschen', { danger: true }).then((ok) => { if (ok) { D.library = lib().filter((x) => x.id !== id); save(); ui.sheet = ui.sheet.back; render(); } }); return; }
-    case 'open-settings': ui.sheet = { type: 'settings' }; render(); return;
+    case 'open-settings': ui.tab = 'einstellungen'; ui.sheet = null; render(); window.scrollTo(0, 0); return;
     case 'sample-plan-empty': ui.sheet = null; loadSamplePlan(); return;
     case 'sample-plan':
       if (blockedByDemo()) return;
@@ -1391,7 +1415,7 @@ document.addEventListener('click', (ev) => {
     case 'wipe':
       ask('Wirklich alle Daten löschen? Trainings, Gewicht und Plan sind danach weg. Erstelle vorher eine Sicherung.', 'Weiter', { danger: true })
         .then((ok) => ok && ask('Letzte Rückfrage: Alles löschen?', 'Alles löschen', { danger: true }))
-        .then((ok) => { if (ok) { D = emptyData(); save(); ui.sheet = null; ui.saved = false; ui.finishing = false; render(); toast('Alle Daten gelöscht'); } });
+        .then((ok) => { if (ok) { D = emptyData(); save(); ui.sheet = null; ui.saved = false; ui.finishing = false; ui.tab = 'training'; render(); window.scrollTo(0, 0); toast('Alle Daten gelöscht'); } });
       return;
   }
 });
@@ -1402,6 +1426,7 @@ document.addEventListener('change', (ev) => {
   else if (act === 'import-backup') importBackup(el);
   else if (act === 'analyse-ex') { ui.analyseEx = el.value; render(); }
   else if (act === 'ton') { D.settings.ton = el.checked; save(); }
+  else if (act === 'kraft-gewicht') { D.settings.kraftGewicht = el.checked; save(); render(); }
   else if (el.id === 'in-kg' || el.id === 'in-reps') { readInputsIntoRow(); save(); render(); }
 });
 document.addEventListener('input', (ev) => { if (ev.target.id === 'ex-q') filterExList(ev.target.value); });
