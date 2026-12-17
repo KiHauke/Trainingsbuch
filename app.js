@@ -1,7 +1,7 @@
 /* Trainingsbuch – Offline-Fitness-App. Alle Daten bleiben im Browser des Geräts. */
 'use strict';
 
-const APP_VERSION = '1.0.4';
+const APP_VERSION = '1.0.5';
 const STORE_KEY = 'trainingsbuch.v1';
 const BACKUP_NAME = 'trainingsbuch-sicherung.json';
 const DAYS = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
@@ -406,7 +406,7 @@ function makeDemo() {
   for (let day = 0; day < 70; day += pick(2, 3)) {
     const t = plan.trainings[ti++ % plan.trainings.length];
     const date = new Date(startDay.getTime() + day * 864e5);
-    date.setHours(pick(17, 19), pick(0, 59), 0, 0);
+    if (rnd() < 0.3) date.setHours(pick(7, 9), pick(0, 59), 0, 0); else date.setHours(pick(17, 19), pick(0, 59), 0, 0);
     const schlaf = pick(2, 5), energie = Math.max(1, Math.min(5, schlaf + pick(-1, 1)));
     const exercises = t.uebungen.map((u) => {
       const k = done[u.name] = (done[u.name] || 0) + 1;
@@ -679,6 +679,7 @@ function viewAnalyse() {
   const rated = D.sessions.filter((s) => s.sterne);
   const avgStars = rated.length ? rated.reduce((a, s) => a + s.sterne, 0) / rated.length : null;
   h += '<div class="kv num"><div class="card"><div class="caps">Trainings</div><div class="v">' + n + '</div></div><div class="card"><div class="caps">Letzte 30 Tage</div><div class="v">' + last30 + '</div></div><div class="card"><div class="caps">Ø Bewertung</div><div class="v">' + (avgStars ? avgStars.toLocaleString('de-DE', { maximumFractionDigits: 1 }) + ' ★' : '–') + '</div></div><div class="card"><div class="caps">Ø Dauer</div><div class="v">' + fmtMin(D.sessions.reduce((a, s) => a + (s.end - s.start), 0) / n / 1000) + '</div></div></div>';
+  h += viewTageszeit();
   const names = [];
   D.sessions.forEach((s) => s.exercises.forEach((e) => { if (!names.includes(e.name) && e.sets.some((x) => !x.warm)) names.push(e.name); }));
   if (names.length) {
@@ -700,6 +701,79 @@ function viewAnalyse() {
   }
   h += viewCorrelations();
   return h + '</div>';
+}
+
+/* ---------- Tageszeit ---------- */
+
+const TAGESZEITEN = [
+  { id: 'morgens', label: 'Morgens', range: '5–11 Uhr', test: (h) => h >= 5 && h < 11 },
+  { id: 'mittags', label: 'Mittags', range: '11–14 Uhr', test: (h) => h >= 11 && h < 14 },
+  { id: 'nachmittags', label: 'Nachmittags', range: '14–18 Uhr', test: (h) => h >= 14 && h < 18 },
+  { id: 'abends', label: 'Abends', range: 'ab 18 Uhr', test: (h) => h >= 18 || h < 5 }
+];
+const tageszeitOf = (ts) => TAGESZEITEN.find((z) => z.test(new Date(ts).getHours()));
+const MIN_PRO_TAGESZEIT = 3;
+
+// Leistung eines Trainings im Vergleich zu den Trainings davor und danach, pro Übung.
+// So zählt der normale Fortschritt über die Wochen nicht als „besser morgens“.
+function leistungsIndex() {
+  const perEx = {};
+  D.sessions.forEach((s, si) => s.exercises.forEach((e) => {
+    const work = e.sets.filter((x) => !x.warm); if (!work.length) return;
+    const m = e.art === 'gewicht' ? Math.max(...work.map((x) => e1rm(x.kg, x.reps))) : Math.max(...work.map((x) => x.reps));
+    if (m > 0) (perEx[e.name] = perEx[e.name] || []).push({ si, m });
+  }));
+  const ratios = {};
+  Object.values(perEx).forEach((list) => list.forEach((p, i) => {
+    const nb = list.filter((q, j) => j !== i && Math.abs(j - i) <= 3);
+    if (nb.length < 2) return;
+    const base = nb.reduce((a, q) => a + q.m, 0) / nb.length;
+    (ratios[p.si] = ratios[p.si] || []).push(p.m / base);
+  }));
+  const out = {};
+  Object.keys(ratios).forEach((si) => { const r = ratios[si]; out[si] = r.reduce((a, b) => a + b, 0) / r.length; });
+  return out;
+}
+
+function viewTageszeit() {
+  const idx = leistungsIndex();
+  const groups = TAGESZEITEN.map((z) => ({ z, n: 0, sum: 0, cnt: 0, stars: [] }));
+  D.sessions.forEach((s, si) => {
+    const g = groups[TAGESZEITEN.indexOf(tageszeitOf(s.start))];
+    g.n++;
+    if (idx[si] != null) { g.sum += idx[si]; g.cnt++; }
+    if (s.sterne) g.stars.push(s.sterne);
+  });
+  const used = groups.filter((g) => g.n);
+  let h = '<div class="section-head"><span class="caps">Tageszeit</span></div><div class="card">';
+  const pct = (g) => (g.cnt ? (g.sum / g.cnt - 1) * 100 : null);
+  const fmtPct = (v) => (v > 0 ? '+' : v < 0 ? '−' : '±') + Math.abs(v).toLocaleString('de-DE', { maximumFractionDigits: 1, minimumFractionDigits: 1 }) + ' %';
+  const maxAbs = Math.max(3, ...used.map((g) => Math.abs(pct(g) || 0)));
+  h += used.map((g) => {
+    const p = pct(g), enough = g.cnt >= MIN_PRO_TAGESZEIT;
+    const st = g.stars.length ? ' · Ø ' + (g.stars.reduce((a, b) => a + b, 0) / g.stars.length).toLocaleString('de-DE', { maximumFractionDigits: 1 }) + ' ★' : '';
+    const bar = p != null && enough
+      ? '<div style="width:72px;height:6px;border-radius:3px;background:var(--line);position:relative;overflow:hidden" aria-hidden="true"><div style="position:absolute;top:0;height:6px;' + (p >= 0 ? 'left:50%' : 'right:50%') + ';width:' + Math.round(Math.abs(p) / maxAbs * 50) + '%;background:' + (p >= 0 ? '#0B4AA2' : '#A14800') + '"></div></div>'
+      : '';
+    return '<div class="list-row num"><div class="grow"><div>' + g.z.label + '</div><div class="sub">' + g.z.range + ' · ' + g.n + (g.n === 1 ? ' Training' : ' Trainings') + st + '</div></div>' + bar + '<div style="min-width:64px;text-align:right;font-weight:600">' + (p != null && enough ? fmtPct(p) : '–') + '</div></div>';
+  }).join('');
+  h += '</div>';
+  // Fazit
+  const valid = used.filter((g) => g.cnt >= MIN_PRO_TAGESZEIT);
+  let fazit;
+  if (valid.length < 2) {
+    fazit = 'Für einen Vergleich brauchst du an mindestens zwei Tageszeiten je ' + MIN_PRO_TAGESZEIT + ' Trainings. ' + (used.length === 1 ? 'Bisher hast du nur ' + used[0].z.label.toLowerCase() + ' trainiert.' : '');
+  } else {
+    valid.sort((a, b) => pct(b) - pct(a));
+    const best = valid[0], rest = valid.slice(1);
+    const restAvg = rest.reduce((a, g) => a + g.sum, 0) / rest.reduce((a, g) => a + g.cnt, 0);
+    const diff = (best.sum / best.cnt / restAvg - 1) * 100;
+    fazit = diff >= 3
+      ? best.z.label + ' bist du bisher stärker: im Schnitt ' + diff.toLocaleString('de-DE', { maximumFractionDigits: 1 }) + ' % mehr als zu den anderen Zeiten (' + best.cnt + ' Trainings). Mit mehr Trainings wird das verlässlicher.'
+      : 'Bisher kein deutlicher Unterschied zwischen den Tageszeiten (unter 3 %).';
+  }
+  h += '<div class="sub" style="padding:0 4px">' + esc(fazit) + ' Verglichen wird dein geschätztes 1RM (bei Körpergewicht die Wiederholungen) mit deinen Trainings davor und danach, damit der normale Fortschritt nicht mitzählt.</div>';
+  return h;
 }
 
 function viewCorrelations() {
