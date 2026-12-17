@@ -6,7 +6,10 @@ Alle Trainings- und Körperdaten bleiben auf dem Gerät. In diesem Repository li
 
 ## Funktionen
 
-- Trainingspläne als JSON-Datei importieren (Format: [PLAN-FORMAT.md](PLAN-FORMAT.md), Beispiel: [beispielplan.json](beispielplan.json))
+- Eigenen Trainingsplan in der App erstellen, aus einem Übungsspeicher mit gängigen Übungen und eigenen Übungen
+- Oder Trainingspläne als JSON-Datei importieren (Format: [PLAN-FORMAT.md](PLAN-FORMAT.md), Beispiel: [beispielplan.json](beispielplan.json))
+- Tagebuch aller Trainings mit jedem Satz, dazu die letzten 30 Tage als Kästchen
+- Beispieldaten zum Ausprobieren, streng getrennt von eigenen Daten
 - Ablauf wählbar: Reihenfolge (A, B, A …) oder feste Wochentage
 - Kurze Abfrage vor dem Training: Schlaf und Energie von 1 bis 5
 - Satz-Tabelle mit den Werten vom letzten Mal, Aufwärmsätzen (W) und Häkchen
@@ -15,6 +18,8 @@ Alle Trainings- und Körperdaten bleiben auf dem Gerät. In diesem Repository li
 - Übungen tauschen, Reihenfolge ändern, überspringen, feste Notiz pro Übung
 - Körpergewichtsübungen mit reinen Wiederholungen
 - Trainingsende mit Sterne-Bewertung, Dauer, Volumen und neuen Rekorden
+- Kraftentwicklung gesamt über alle Übungen und nach Trainingsbereichen
+- Vergleich der Tageszeiten: wann du am stärksten bist
 - Analyse pro Übung: höchstes Gewicht, geschätztes 1RM, Volumen, Rekorde, Zusammenhänge mit der Bewertung (ab 8 bewerteten Trainings)
 - Körpergewicht mit 7-Tage-Schnitt und Zielgewicht
 - Sicherung als eine Datei (`trainingsbuch-sicherung.json`), die du in „Dateien“ ablegst und jedes Mal ersetzt

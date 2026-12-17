@@ -1,7 +1,7 @@
 /* Trainingsbuch – Offline-Fitness-App. Alle Daten bleiben im Browser des Geräts. */
 'use strict';
 
-const APP_VERSION = '1.0.6';
+const APP_VERSION = '1.0.7';
 const STORE_KEY = 'trainingsbuch.v1';
 const BACKUP_NAME = 'trainingsbuch-sicherung.json';
 const DAYS = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
@@ -141,7 +141,160 @@ function applyPlan(plan) {
   D.settings.modus = plan.modus;
   D.settings.pauseSek = plan.pauseSek;
   D.settings.naechstes = null;
+  lib(); // Übungen des Plans landen auch im Übungsspeicher
   save();
+}
+
+/* ---------- Übungsspeicher ---------- */
+
+const GRUPPEN = ['Brust', 'Rücken', 'Schultern', 'Arme', 'Beine', 'Bauch', 'Sonstiges'];
+// Name, Gruppe, Art (g = Gewicht, k = Körpergewicht), Sätze, Wdh. von, bis, Steigerung kg, Pause s (0 = Standard), Aufwärmsätze
+const STD_UEBUNGEN = [
+  ['Bankdrücken', 'Brust', 'g', 3, 8, 10, 2.5, 150, 1], ['Schrägbankdrücken (KH)', 'Brust', 'g', 3, 10, 12, 2, 0, 0],
+  ['Butterfly (Maschine)', 'Brust', 'g', 3, 12, 15, 5, 90, 0], ['Dips', 'Brust', 'k', 3, 6, 12, 0, 0, 0], ['Liegestütze', 'Brust', 'k', 3, 10, 20, 0, 90, 0],
+  ['Klimmzüge', 'Rücken', 'k', 3, 6, 10, 0, 0, 0], ['Latzug', 'Rücken', 'g', 3, 10, 12, 5, 0, 0], ['Rudern am Kabel', 'Rücken', 'g', 3, 10, 12, 5, 0, 0],
+  ['Langhantelrudern', 'Rücken', 'g', 3, 8, 10, 2.5, 0, 1], ['Kreuzheben', 'Rücken', 'g', 3, 5, 6, 5, 180, 2],
+  ['Schulterdrücken (KH)', 'Schultern', 'g', 3, 8, 12, 2, 0, 0], ['Seitheben (KH)', 'Schultern', 'g', 3, 12, 15, 1, 60, 0], ['Face Pulls', 'Schultern', 'g', 3, 12, 15, 2.5, 60, 0],
+  ['Bizepscurls (KH)', 'Arme', 'g', 2, 10, 12, 1, 90, 0], ['Hammercurls (KH)', 'Arme', 'g', 3, 10, 12, 1, 90, 0],
+  ['Trizepsdrücken am Kabel', 'Arme', 'g', 3, 10, 12, 2.5, 90, 0], ['French Press (SZ)', 'Arme', 'g', 3, 8, 12, 2.5, 90, 0],
+  ['Kniebeugen', 'Beine', 'g', 3, 6, 8, 2.5, 180, 2], ['Beinpresse', 'Beine', 'g', 3, 10, 12, 10, 0, 1], ['Rumänisches Kreuzheben', 'Beine', 'g', 3, 8, 10, 2.5, 0, 0],
+  ['Ausfallschritte (KH)', 'Beine', 'g', 3, 10, 12, 2, 0, 0], ['Beinstrecker', 'Beine', 'g', 3, 10, 12, 5, 90, 0], ['Beinbeuger', 'Beine', 'g', 3, 10, 12, 5, 90, 0],
+  ['Wadenheben', 'Beine', 'g', 3, 12, 15, 5, 60, 0], ['Hip Thrust', 'Beine', 'g', 3, 8, 12, 5, 0, 0],
+  ['Crunches', 'Bauch', 'k', 2, 12, 20, 0, 60, 0], ['Beinheben hängend', 'Bauch', 'k', 3, 8, 15, 0, 60, 0], ['Cable Crunch', 'Bauch', 'g', 3, 12, 15, 5, 60, 0]
+];
+function lib() {
+  if (!Array.isArray(D.library)) {
+    D.library = STD_UEBUNGEN.map(([name, gruppe, a, saetze, wdhMin, wdhMax, steig, pause, warm]) => ({
+      id: uid(), name, gruppe, art: a === 'k' ? 'koerpergewicht' : 'gewicht', saetze, wdhMin, wdhMax,
+      steigerung: steig || 2.5, startGewicht: 0, aufwaermsaetze: warm, pause: pause || null, notiz: ''
+    }));
+  }
+  if (D.plan) D.plan.trainings.forEach((t) => t.uebungen.forEach((u) => {
+    if (!D.library.some((x) => x.name === u.name)) D.library.push(Object.assign({ id: uid(), gruppe: 'Sonstiges' }, u));
+  }));
+  return D.library;
+}
+const exCopy = (u) => ({ name: u.name, art: u.art, saetze: u.saetze, wdhMin: u.wdhMin, wdhMax: u.wdhMax, startGewicht: u.startGewicht || 0, steigerung: u.steigerung || 2.5, aufwaermsaetze: u.aufwaermsaetze || 0, pause: u.pause || null, notiz: u.notiz || '' });
+const exLine = (u) => u.saetze + ' × ' + u.wdhMin + '–' + u.wdhMax + (u.art === 'koerpergewicht' ? ' · Körpergewicht' : u.startGewicht ? ' · ab ' + fmtKg(u.startGewicht) + ' kg' : '');
+
+// Liste mit Suche; die Suche blendet nur Zeilen aus, damit das Tippen nicht unterbrochen wird
+function viewExList(act, inTraining) {
+  const all = lib();
+  let h = '<input id="ex-q" class="field" type="search" placeholder="Übung suchen" autocomplete="off" aria-label="Übung suchen">';
+  GRUPPEN.forEach((g) => {
+    const list = all.filter((u) => (u.gruppe || 'Sonstiges') === g).sort((a, b) => a.name.localeCompare(b.name, 'de'));
+    if (!list.length) return;
+    h += '<div class="ex-group"><div class="section-head" style="padding:0 4px"><span class="caps">' + g + '</span></div><div class="card">' + list.map((u) =>
+      '<button class="list-row row-btn press ex-row" data-act="' + act + '" data-id="' + esc(u.id) + '" data-name="' + esc(u.name.toLowerCase()) + '"><div class="grow"><div>' + esc(u.name) + (inTraining && inTraining.has(u.name) ? ' <span class="sub">· schon drin</span>' : '') + '</div><div class="sub num">' + esc(exLine(u)) + '</div></div><span class="chev" aria-hidden="true">›</span></button>').join('') + '</div></div>';
+  });
+  return h;
+}
+function filterExList(q) {
+  q = q.trim().toLowerCase();
+  document.querySelectorAll('.ex-row').forEach((r) => r.classList.toggle('hidden', !!q && !r.dataset.name.includes(q)));
+  document.querySelectorAll('.ex-group').forEach((g) => g.classList.toggle('hidden', !g.querySelector('.ex-row:not(.hidden)')));
+}
+
+// Formular für eine Übung (im Speicher oder im Plan)
+function viewExForm(s) {
+  const f = s.form, isLib = s.target.kind !== 'plan';
+  const num = (id, label, v, mode = 'numeric') => '<label class="list-row"><span class="grow">' + label + '</span><input id="' + id + '" class="field small num" inputmode="' + mode + '" value="' + esc(v == null ? '' : v) + '"></label>';
+  let b = '<label class="sr" for="f-name">Name</label><input id="f-name" class="field" placeholder="Name der Übung" value="' + esc(f.name) + '" autocomplete="off">';
+  if (s.target.kind === 'plan' || (s.target.kind === 'lib' && s.target.id)) b += '<div class="sub" style="padding:0 4px">Die Statistik hängt am Namen. Wenn du ihn änderst, beginnt für die Übung ein neuer Verlauf.</div>';
+  b += '<div class="seg" role="group" aria-label="Art"><button data-act="f-art" data-v="gewicht" aria-pressed="' + (f.art !== 'koerpergewicht') + '">Mit Gewicht</button><button data-act="f-art" data-v="koerpergewicht" aria-pressed="' + (f.art === 'koerpergewicht') + '">Körpergewicht</button></div>';
+  if (isLib) b += '<label class="list-row card"><span class="grow">Muskelgruppe</span><select id="f-gruppe" class="field small" style="width:150px">' + GRUPPEN.map((g) => '<option' + (g === (f.gruppe || 'Sonstiges') ? ' selected' : '') + '>' + g + '</option>').join('') + '</select></label>';
+  b += '<div class="card">' + num('f-saetze', 'Sätze', f.saetze) + num('f-min', 'Wiederholungen von', f.wdhMin) + num('f-max', 'Wiederholungen bis', f.wdhMax) + num('f-warm', 'Aufwärmsätze', f.aufwaermsaetze);
+  if (f.art !== 'koerpergewicht') b += num('f-start', 'Startgewicht (kg)', f.startGewicht ? fmtKg(f.startGewicht) : '', 'decimal') + num('f-steig', 'Steigerung (kg)', fmtKg(f.steigerung || 2.5), 'decimal');
+  b += num('f-pause', 'Pause (Sekunden, leer = Standard)', f.pause || '') + '</div>';
+  b += '<textarea id="f-notiz" class="field" placeholder="Feste Notiz, z. B. Sitzhöhe" aria-label="Notiz">' + esc(f.notiz || '') + '</textarea>';
+  b += '<button class="btn primary press" data-act="ex-save">' + (s.target.kind === 'new' && s.target.addTo != null ? 'Anlegen und hinzufügen' : 'Speichern') + '</button>';
+  if (s.target.kind === 'lib' && s.target.id) b += '<button class="btn press danger" style="width:100%" data-act="ex-del">Aus dem Übungsspeicher löschen</button>';
+  return b;
+}
+function readExForm() {
+  const s = ui.sheet, f = s.form, v = (id) => { const el = $('#' + id); return el ? el.value : null; };
+  if (v('f-name') != null) f.name = v('f-name');
+  if (v('f-gruppe') != null) f.gruppe = v('f-gruppe');
+  const int = (id, key) => { const x = v(id); if (x != null) f[key] = x === '' ? null : parseInt(x, 10); };
+  int('f-saetze', 'saetze'); int('f-min', 'wdhMin'); int('f-max', 'wdhMax'); int('f-warm', 'aufwaermsaetze'); int('f-pause', 'pause');
+  if (v('f-start') != null) f.startGewicht = parseNum(v('f-start')) || 0;
+  if (v('f-steig') != null) f.steigerung = parseNum(v('f-steig')) || 2.5;
+  if (v('f-notiz') != null) f.notiz = v('f-notiz');
+}
+function saveExForm() {
+  readExForm();
+  const s = ui.sheet, f = s.form, name = (f.name || '').trim();
+  if (!name) { info('Bitte gib der Übung einen Namen.'); return; }
+  if (!(f.saetze >= 1) || !(f.wdhMin >= 1) || !(f.wdhMax >= f.wdhMin)) { info('Bitte prüfe Sätze und Wiederholungen: mindestens 1 Satz, und „bis“ darf nicht kleiner als „von“ sein.'); return; }
+  const def = exCopy(Object.assign({}, f, { name, aufwaermsaetze: f.aufwaermsaetze || 0, pause: f.pause >= 15 ? Math.min(900, f.pause) : null }));
+  const t = s.target;
+  if (t.kind === 'plan') {
+    ui.draft.trainings[t.t].uebungen[t.i] = def; ui.draftDirty = true;
+  } else {
+    const dupe = lib().find((x) => x.name.toLowerCase() === name.toLowerCase() && x.id !== t.id);
+    if (dupe) { info('Eine Übung „' + dupe.name + '“ gibt es schon im Übungsspeicher.'); return; }
+    if (t.kind === 'lib' && t.id) Object.assign(lib().find((x) => x.id === t.id), def, { gruppe: f.gruppe || 'Sonstiges' });
+    else lib().push(Object.assign({ id: uid(), gruppe: f.gruppe || 'Sonstiges' }, def));
+    if (t.addTo != null) { ui.draft.trainings[t.addTo].uebungen.push(def); ui.draftDirty = true; }
+    save();
+  }
+  ui.sheet = t.addTo != null ? { type: 'plan' } : s.back; render();
+}
+
+/* ---------- Plan-Editor ---------- */
+
+function newDraft() {
+  return { name: 'Mein Plan', modus: D.settings.modus, pauseSek: D.settings.pauseSek || 120, trainings: [{ id: 'A', name: 'Training A', wochentage: [], uebungen: [] }] };
+}
+function readPlanInputs() {
+  if (!ui.draft) return;
+  const n = $('#p-name'); if (n) { if (n.value !== ui.draft.name) ui.draftDirty = true; ui.draft.name = n.value; }
+  document.querySelectorAll('[data-pt]').forEach((el) => {
+    const t = ui.draft.trainings[+el.dataset.t]; if (!t) return;
+    if (t[el.dataset.pt] !== el.value) ui.draftDirty = true;
+    t[el.dataset.pt] = el.value;
+  });
+}
+function viewPlanEditor() {
+  const d = ui.draft;
+  let b = '<div class="grab"></div><div class="sheet-head"><button class="btn link press" style="padding:0" data-act="plan-cancel">Abbrechen</button><h2 class="headline">Trainingsplan</h2><button class="btn link press" style="padding:0" data-act="plan-save">Speichern</button></div>';
+  b += '<label class="sr" for="p-name">Name des Plans</label><input id="p-name" class="field" value="' + esc(d.name) + '" placeholder="Name des Plans" autocomplete="off">';
+  d.trainings.forEach((t, ti) => {
+    b += '<div class="card"><div class="list-row" style="gap:8px"><input class="field small" style="width:56px;text-align:center" data-pt="id" data-t="' + ti + '" value="' + esc(t.id) + '" aria-label="Kürzel des Trainings" maxlength="3"><input class="field" style="flex:1" data-pt="name" data-t="' + ti + '" value="' + esc(t.name) + '" aria-label="Name des Trainings">' +
+      (d.trainings.length > 1 ? '<button class="icon-btn press danger" style="background:var(--bg)" data-act="pt-del" data-t="' + ti + '" aria-label="Training ' + esc(t.id) + ' löschen">✕</button>' : '') + '</div>';
+    t.uebungen.forEach((u, i) => {
+      b += '<div class="list-row" style="gap:6px"><button class="row-btn press" style="flex:1;border:none;padding:0;min-width:0" data-act="pe-edit" data-t="' + ti + '" data-i="' + i + '"><div>' + esc(u.name) + '</div><div class="sub num">' + esc(exLine(u)) + '</div></button>' +
+        '<button class="icon-btn press" style="background:var(--bg);width:36px;height:36px" data-act="pe-move" data-t="' + ti + '" data-i="' + i + '" data-d="-1" aria-label="' + esc(u.name) + ' nach oben"' + (i ? '' : ' disabled') + '>' + ICON.up + '</button>' +
+        '<button class="icon-btn press" style="background:var(--bg);width:36px;height:36px" data-act="pe-move" data-t="' + ti + '" data-i="' + i + '" data-d="1" aria-label="' + esc(u.name) + ' nach unten"' + (i < t.uebungen.length - 1 ? '' : ' disabled') + '>' + ICON.down + '</button>' +
+        '<button class="icon-btn press danger" style="background:var(--bg);width:36px;height:36px" data-act="pe-del" data-t="' + ti + '" data-i="' + i + '" aria-label="' + esc(u.name) + ' entfernen">✕</button></div>';
+    });
+    if (!t.uebungen.length) b += '<div class="list-row sub">Noch keine Übungen</div>';
+    b += '<button class="add-set press" data-act="pe-add" data-t="' + ti + '">+ Übung hinzufügen</button></div>';
+  });
+  b += '<button class="btn press" style="width:100%" data-act="pt-add">+ Training hinzufügen</button>';
+  return b;
+}
+function savePlanDraft() {
+  readPlanInputs();
+  const d = ui.draft, ids = new Set();
+  if (!d.name.trim()) { info('Bitte gib dem Plan einen Namen.'); return; }
+  for (const t of d.trainings) {
+    t.id = t.id.trim(); t.name = t.name.trim();
+    if (!t.id || !t.name) { info('Jedes Training braucht ein Kürzel und einen Namen.'); return; }
+    if (ids.has(t.id)) { info('Das Kürzel „' + t.id + '“ kommt zweimal vor.'); return; }
+    ids.add(t.id);
+    if (!t.uebungen.length) { info('„' + t.name + '“ hat noch keine Übungen.'); return; }
+  }
+  const input = { name: d.name.trim(), modus: D.settings.modus, pauseSekunden: D.settings.pauseSek || 120, trainings: d.trainings };
+  applyPlan(normalizePlan(JSON.parse(JSON.stringify(input))));
+  ui.draft = null; ui.draftDirty = false; ui.sheet = null; ui.tab = 'training'; render(); window.scrollTo(0, 0); toast('Plan gespeichert');
+}
+function openPlanEditor(fresh) {
+  if (blockedByDemo()) return;
+  if (D.active) { info('Während eines laufenden Trainings lässt sich der Plan nicht bearbeiten.'); return; }
+  ui.draft = fresh || !D.plan ? newDraft() : JSON.parse(JSON.stringify(D.plan));
+  ui.draftDirty = false;
+  ui.sheet = { type: 'plan' }; render();
 }
 function allPlanExercises() {
   const map = new Map();
@@ -500,7 +653,7 @@ function sessionRow(s) {
     '<div class="sub num" style="text-align:right;white-space:nowrap"><div>' + (tot ? fmtInt(tot) + ' kg' : '') + '</div><div' + (s.sterne ? ' aria-label="' + s.sterne + ' von 5 Sternen"' : '') + '>' + (s.sterne ? '★ ' + s.sterne : '') + '</div></div><span class="chev" aria-hidden="true">›</span></button>';
 }
 function viewTagebuch() {
-  let h = '<div class="screen"><h1 class="large-title">Tagebuch</h1>';
+  let h = '<div class="screen"><h1 class="large-title">Tagebuch</h1>' + viewDays30();
   if (!D.sessions.length) return h + '<div class="card pad"><div class="headline">Noch keine Trainings</div><div class="sub">Jedes Training, das du speicherst, landet hier mit allen Sätzen.</div></div></div>';
   const byMonth = new Map();
   [...D.sessions].reverse().forEach((s) => {
@@ -562,8 +715,9 @@ function viewHome() {
   if (!D.plan) {
     h += '<div style="flex:1;min-height:calc(100vh - 240px);display:flex;align-items:center"><div class="card" style="width:100%;padding:24px 18px;display:flex;flex-direction:column;gap:12px;align-items:center;text-align:center">' +
       '<div style="width:64px;height:64px;border-radius:16px;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center">' + ICON.dumbbell + '</div>' +
-      '<div class="title">Willkommen</div><div class="sub" style="max-width:300px">Importiere deinen Trainingsplan, oder schau dir die App erst mit Beispieldaten an.</div>' +
-      '<label class="btn primary press" style="margin-top:6px">Trainingsplan importieren<input type="file" accept=".json,application/json" data-act="import-plan" class="hidden"></label>' +
+      '<div class="title">Willkommen</div><div class="sub" style="max-width:300px">Stell dir deinen Trainingsplan aus dem Übungsspeicher zusammen, importiere ihn, oder schau dir die App erst mit Beispieldaten an.</div>' +
+      '<button class="btn primary press" style="margin-top:6px" data-act="plan-new">Eigenen Plan erstellen</button>' +
+      '<label class="btn grey press" style="width:100%;height:52px;border-radius:12px;font-size:17px">Trainingsplan importieren<input type="file" accept=".json,application/json" data-act="import-plan" class="hidden"></label>' +
       '<button class="btn soft press" style="width:100%;height:52px;border-radius:12px;font-size:17px" data-act="demo-load">Beispieldaten laden</button>' +
       '<button class="btn link press" data-act="sample-plan-empty">Ohne Daten mit dem Beispielplan starten</button></div></div>';
     return h + '</div>';
@@ -582,11 +736,6 @@ function viewHome() {
   const others = D.plan.trainings.filter((x) => !t || x.id !== t.id);
   if (others.length && !demo) {
     h += '<div class="section-head"><span class="caps">Anderes Training</span></div><div class="chips">' + others.map((x) => '<button class="chip press" data-act="start" data-id="' + esc(x.id) + '">' + esc(x.id) + ' · ' + esc(x.name) + '</button>').join('') + '</div>';
-  }
-  h += viewDays30();
-  const recent = D.sessions.slice(-5).reverse();
-  if (recent.length) {
-    h += '<div class="section-head"><span class="caps">Zuletzt</span><button class="btn link press" style="height:28px" data-act="tab" data-id="tagebuch">Alle im Tagebuch</button></div><div class="card">' + recent.map(sessionRow).join('') + '</div>';
   }
   return h + '</div>';
 }
@@ -954,8 +1103,17 @@ function viewGewicht() {
 function viewSheet(enter) {
   const s = ui.sheet; if (!s) return '';
   let b = '';
-  const head = (title) => '<div class="grab"></div><div class="sheet-head"><h2 class="headline" style="font-size:20px">' + esc(title) + '</h2><button class="btn link press" data-act="close">Fertig</button></div>';
-  if (s.type === 'checkin') {
+  const head = (title) => '<div class="grab"></div><div class="sheet-head"><h2 class="headline" style="font-size:20px">' + esc(title) + '</h2><button class="btn link press" data-act="close">' + (s.back ? 'Zurück' : 'Fertig') + '</button></div>';
+  if (s.type === 'plan') {
+    b = viewPlanEditor();
+  } else if (s.type === 'pick') {
+    const t = ui.draft.trainings[s.t];
+    b = head('Übung für ' + t.id + ' · ' + t.name) + viewExList('pick', new Set(t.uebungen.map((u) => u.name))) + '<button class="btn press" style="width:100%" data-act="ex-new" data-add="' + s.t + '">Neue Übung anlegen</button>';
+  } else if (s.type === 'library') {
+    b = head('Übungsspeicher') + '<div class="sub" style="padding:0 4px">Alle Übungen, aus denen du deine Pläne zusammenstellst. Tippe eine an, um sie zu ändern.</div><button class="btn soft press" style="width:100%" data-act="ex-new">+ Neue Übung</button>' + viewExList('lib-edit');
+  } else if (s.type === 'ex') {
+    b = head(s.target.kind === 'new' ? 'Neue Übung' : s.form.name || 'Übung') + viewExForm(s);
+  } else if (s.type === 'checkin') {
     const sc = (key, label) => '<div class="headline">' + label + '</div><div class="scale" role="group" aria-label="' + label + '">' + [1, 2, 3, 4, 5].map((n) => '<button class="press" data-act="ci" data-k="' + key + '" data-n="' + n + '" aria-pressed="' + (s[key] === n) + '">' + n + '</button>').join('') + '</div>';
     b = head('Vor dem Training') + '<div class="sub">1 = sehr schlecht, 5 = sehr gut</div>' + sc('schlaf', 'Wie hast du geschlafen?') + sc('energie', 'Wie fit fühlst du dich?') + '<button class="btn primary press" data-act="ci-start">Training starten</button><button class="btn link press" data-act="ci-skip">Ohne Angaben starten</button>';
   } else if (s.type === 'ex-menu') {
@@ -1010,6 +1168,10 @@ function viewSettings(head) {
     }
     b += '</div>';
   }
+  b += '<div class="section-head" style="padding:0 4px"><span class="caps">Übungen und Plan</span></div><div class="card">' +
+    '<button class="list-row row-btn press" data-act="plan-edit"><span class="grow">' + (D.plan ? 'Plan bearbeiten' : 'Eigenen Plan erstellen') + '</span><span class="chev" aria-hidden="true">›</span></button>' +
+    (D.plan ? '<button class="list-row row-btn press" data-act="plan-new"><span class="grow">Neuen Plan erstellen</span><span class="chev" aria-hidden="true">›</span></button>' : '') +
+    '<button class="list-row row-btn press" data-act="library"><span class="grow">Übungsspeicher</span><span class="sub num">' + lib().length + ' Übungen</span><span class="chev" aria-hidden="true">›</span></button></div>';
   b += '<div class="section-head" style="padding:0 4px"><span class="caps">Pause</span></div><div class="card"><div class="list-row"><div class="grow">Standardpause</div><button class="icon-btn press" style="background:var(--bg)" data-act="def-pause" data-d="-15" aria-label="15 Sekunden weniger">−</button><span class="num headline" style="min-width:48px;text-align:center">' + fmtClock(st.pauseSek) + '</span><button class="icon-btn press" style="background:var(--bg)" data-act="def-pause" data-d="15" aria-label="15 Sekunden mehr">+</button></div><label class="list-row"><span class="grow">Ton am Ende der Pause</span><input type="checkbox" class="toggle" data-act="ton"' + (st.ton ? ' checked' : '') + '></label><div class="list-row"><button class="btn link press" style="padding:0" data-act="test-ton">Ton testen</button></div></div>';
   b += '<div class="sub" style="padding:0 4px">Der Ton kommt nur, solange die App offen ist. Während des Trainings bleibt der Bildschirm deshalb an.</div>';
   b += '<div class="section-head" style="padding:0 4px"><span class="caps">Sicherung</span></div><div class="card pad" style="display:flex;flex-direction:column;gap:10px"><div class="sub">Letzte Sicherung: ' + (D.lastBackup ? esc(new Date(D.lastBackup).toLocaleString('de-DE')) : 'noch keine') + '</div><button class="btn primary press" data-act="backup">Sicherung erstellen</button><label class="btn grey press" style="width:100%">Sicherung einspielen<input type="file" accept=".json,application/json" data-act="import-backup" class="hidden"></label></div>';
@@ -1079,7 +1241,26 @@ document.addEventListener('click', (ev) => {
         ui.sheet = null; save(); render(); toast('Training gelöscht');
       });
       return;
-    case 'close': ui.sheet = null; render(); return;
+    case 'close':
+      if (ui.sheet && ui.sheet.type === 'plan') { readPlanInputs(); if (ui.draftDirty) { ask('Änderungen am Plan verwerfen?', 'Verwerfen', { danger: true }).then((ok) => { if (ok) { ui.draft = null; ui.sheet = { type: 'settings' }; render(); } }); return; } ui.draft = null; }
+      ui.sheet = ui.sheet && ui.sheet.back ? ui.sheet.back : null; render(); return;
+    case 'plan-new': if (D.plan && ui.sheet && ui.sheet.type === 'settings') { ask('Einen neuen, leeren Plan erstellen? Dein jetziger Plan wird beim Speichern ersetzt, deine Trainings bleiben.', 'Neuer Plan').then((ok) => { if (ok) openPlanEditor(true); }); return; } openPlanEditor(true); return;
+    case 'plan-edit': openPlanEditor(false); return;
+    case 'plan-cancel': readPlanInputs(); if (ui.draftDirty) { ask('Änderungen am Plan verwerfen?', 'Verwerfen', { danger: true }).then((ok) => { if (ok) { ui.draft = null; ui.sheet = D.plan ? { type: 'settings' } : null; render(); } }); return; } ui.draft = null; ui.sheet = D.plan ? { type: 'settings' } : null; render(); return;
+    case 'plan-save': savePlanDraft(); return;
+    case 'pt-add': { readPlanInputs(); const used = new Set(ui.draft.trainings.map((t) => t.id)); let c = 65; while (used.has(String.fromCharCode(c))) c++; const id = String.fromCharCode(c); ui.draft.trainings.push({ id, name: 'Training ' + id, wochentage: [], uebungen: [] }); ui.draftDirty = true; render(); return; }
+    case 'pt-del': { readPlanInputs(); const t = ui.draft.trainings[+d.t]; ask('Training „' + t.id + ' · ' + t.name + '“ aus dem Plan entfernen?', 'Entfernen', { danger: true }).then((ok) => { if (ok) { ui.draft.trainings.splice(+d.t, 1); ui.draftDirty = true; render(); } }); return; }
+    case 'pe-add': readPlanInputs(); ui.sheet = { type: 'pick', t: +d.t, back: { type: 'plan' } }; render(); return;
+    case 'pe-edit': { readPlanInputs(); const u = ui.draft.trainings[+d.t].uebungen[+d.i]; ui.sheet = { type: 'ex', target: { kind: 'plan', t: +d.t, i: +d.i }, form: Object.assign({}, u), back: { type: 'plan' } }; render(); return; }
+    case 'pe-move': { readPlanInputs(); const list = ui.draft.trainings[+d.t].uebungen, i = +d.i, j = i + +d.d; if (j < 0 || j >= list.length) return; [list[i], list[j]] = [list[j], list[i]]; ui.draftDirty = true; render(); return; }
+    case 'pe-del': readPlanInputs(); ui.draft.trainings[+d.t].uebungen.splice(+d.i, 1); ui.draftDirty = true; render(); return;
+    case 'pick': { const u = lib().find((x) => x.id === d.id); if (!u) return; ui.draft.trainings[ui.sheet.t].uebungen.push(exCopy(u)); ui.draftDirty = true; ui.sheet = { type: 'plan' }; render(); toast(u.name + ' hinzugefügt'); return; }
+    case 'library': ui.sheet = { type: 'library', back: { type: 'settings' } }; render(); return;
+    case 'lib-edit': { const u = lib().find((x) => x.id === d.id); if (!u) return; ui.sheet = { type: 'ex', target: { kind: 'lib', id: u.id }, form: Object.assign({}, u), back: ui.sheet }; render(); return; }
+    case 'ex-new': ui.sheet = { type: 'ex', target: { kind: 'new', addTo: d.add != null ? +d.add : null }, form: { name: '', art: 'gewicht', gruppe: 'Sonstiges', saetze: 3, wdhMin: 8, wdhMax: 12, aufwaermsaetze: 0, startGewicht: 0, steigerung: 2.5, pause: null, notiz: '' }, back: ui.sheet }; render(); return;
+    case 'f-art': readExForm(); ui.sheet.form.art = d.v; render(); return;
+    case 'ex-save': saveExForm(); return;
+    case 'ex-del': { const id = ui.sheet.target.id; ask('Diese Übung aus dem Übungsspeicher löschen? Pläne und vergangene Trainings bleiben unverändert.', 'Löschen', { danger: true }).then((ok) => { if (ok) { D.library = lib().filter((x) => x.id !== id); save(); ui.sheet = ui.sheet.back; render(); } }); return; }
     case 'open-settings': ui.sheet = { type: 'settings' }; render(); return;
     case 'sample-plan-empty': ui.sheet = null; loadSamplePlan(); return;
     case 'sample-plan':
@@ -1223,6 +1404,7 @@ document.addEventListener('change', (ev) => {
   else if (act === 'ton') { D.settings.ton = el.checked; save(); }
   else if (el.id === 'in-kg' || el.id === 'in-reps') { readInputsIntoRow(); save(); render(); }
 });
+document.addEventListener('input', (ev) => { if (ev.target.id === 'ex-q') filterExList(ev.target.value); });
 document.addEventListener('keydown', (ev) => {
   if (ev.key === 'Enter' && (ev.target.id === 'in-kg' || ev.target.id === 'in-reps')) ev.target.blur();
   if (ev.key === 'Escape' && ui.sheet) { ui.sheet = null; render(); }
