@@ -27,6 +27,20 @@ Alle Trainings- und Körperdaten bleiben auf dem Gerät. In diesem Repository li
 - Körpergewicht mit 7-Tage-Schnitt und Zielgewicht
 - Sicherung als eine Datei (`trainingsbuch-sicherung.json`), die du in „Dateien“ ablegst und jedes Mal ersetzt
 
+## Übungs-Animationen
+
+Zu jeder Übung der Bibliothek gibt es eine kleine Animation als Strichfigur und vier kurze Ausführungshinweise. Sie erscheinen im Training unter „So geht's“ und in der Bibliothek. Die Animationen sind in `anim.js` beschrieben. Wer auf dem iPhone „Bewegung reduzieren“ eingeschaltet hat, sieht ein Standbild mit Start- und Endstellung.
+
+Die Hinweise geben die üblichen Technik-Empfehlungen anerkannter Quellen wieder. Sie ersetzen keine Einweisung durch einen Trainer und keinen ärztlichen Rat; bei Schmerzen die Übung abbrechen.
+
+Quellen:
+
+- ACE (American Council on Exercise), Exercise Library: Kniebeuge, Latzug, Rudern am Kabel, vorgebeugtes Rudern, Seitheben
+- NASM (National Academy of Sports Medicine), Übungsbeschreibungen: Bankdrücken, Schrägbankdrücken, enges Bankdrücken, Beinpresse
+- British Rowing und Concept2: Technik am Rudergerät (Zug: Beine, Oberkörper, Arme; Rückweg umgekehrt)
+- Les Mills und Healthline: aufrechtes Rudern nur bis zur unteren Brust, Ellbogen nicht über Schulterhöhe
+- Herstellerhinweise zu Laufband, Stepper und Ergometer: nicht an den Haltegriffen abstützen, Sattelhöhe mit leicht gebeugtem Knie
+
 ## Veröffentlichen mit GitHub Pages
 
 1. Neues öffentliches Repository anlegen, z. B. `trainingsbuch`.
