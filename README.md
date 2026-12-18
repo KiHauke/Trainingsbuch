@@ -13,6 +13,9 @@ Alle Trainings- und Körperdaten bleiben auf dem Gerät. In diesem Repository li
 - Ablauf wählbar: Reihenfolge (A, B, A …) oder feste Wochentage
 - Kurze Abfrage vor dem Training: Schlaf und Energie von 1 bis 5
 - Satz-Tabelle mit den Werten vom letzten Mal, Aufwärmsätzen (W) und Häkchen
+- Aufwärmsätze automatisch: einer pro Übung, zwei bei der ersten Übung jeder Muskelgruppe
+- Cardio zum Aufwärmen (Fahrrad, Laufband, Stairmaster, Crosstrainer, Rudergerät, Seilspringen) mit Zeit, Stufe, km/h, Steigung oder Distanz
+- Trainingsplan als Datei exportieren und wieder importieren
 - Vorschläge nach doppelter Progression
 - Pausentimer nach jedem Satz (Standard 2 Minuten, pro Übung anpassbar, ±15 s), Ton am Ende, Bildschirm bleibt an
 - Übungen tauschen, Reihenfolge ändern, überspringen, feste Notiz pro Übung

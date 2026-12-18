@@ -47,14 +47,21 @@ Die App liest Trainingspläne als JSON-Datei. Du kannst diese Beschreibung an Cl
 | Feld | Pflicht | Bedeutung |
 |---|---|---|
 | `name` | ja | Name der Übung. Die Statistik wird über den Namen zugeordnet, also immer gleich schreiben. |
-| `art` | nein | `"gewicht"` (Standard) oder `"koerpergewicht"`. Bei Körpergewicht werden nur Wiederholungen erfasst. |
+| `art` | nein | `"gewicht"` (Standard), `"koerpergewicht"` oder `"cardio"`. Bei Körpergewicht werden nur Wiederholungen erfasst, bei Cardio Zeit und Geräte-Einstellungen. |
 | `saetze` | ja | Vorgeschlagene Zahl der Arbeitssätze. Du kannst im Training mehr machen. |
 | `wdhMin`, `wdhMax` | ja | Wiederholungsbereich, z. B. 8 bis 10. |
 | `startGewicht` | nein | Gewicht in kg für das allererste Training. |
 | `steigerung` | nein | Um wie viel kg das Gewicht steigt, wenn du in allen Arbeitssätzen `wdhMax` geschafft hast. Standard: `2.5`. |
-| `aufwaermsaetze` | nein | Anzahl Aufwärmsätze (zählen nicht in die Statistik). Standard: `0`. |
+| `aufwaermsaetze` | nein | Anzahl Aufwärmsätze (zählen nicht in die Statistik). Standard: `0`. Gilt nur, wenn in den Einstellungen „Aufwärmsätze automatisch“ aus ist. |
+| `gruppe` | nein | Muskelgruppe für den Übungsspeicher: `"Cardio"`, `"Brust"`, `"Rücken"`, `"Schultern"`, `"Arme"`, `"Beine"`, `"Bauch"` oder `"Sonstiges"`. |
+| `felder` | nur Cardio | Was eingetragen wird: `"min"`, `"stufe"`, `"kmh"`, `"steigung"`, `"km"`. Minuten sind immer dabei. |
+| `dauer` | nur Cardio | Geplante Minuten. Standard: `10`. |
 | `pause` | nein | Eigene Pause in Sekunden für diese Übung. Sonst gilt `pauseSekunden`. |
 | `notiz` | nein | Feste Notiz, z. B. `"Bank Stufe 3"`. Lässt sich auch in der App eintragen. |
+
+Bei Cardio entfallen `saetze`, `wdhMin`, `wdhMax`, `startGewicht` und `steigerung`.
+
+Unter Einstellungen → Trainingsplan → „Plan als Datei exportieren“ speichert die App deinen aktuellen Plan genau in diesem Format.
 
 ## So schlägt die App Gewicht und Wiederholungen vor
 
