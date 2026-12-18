@@ -1,7 +1,7 @@
 /* Trainingsbuch – Offline-Fitness-App. Alle Daten bleiben im Browser des Geräts. */
 'use strict';
 
-const APP_VERSION = '1.0.19';
+const APP_VERSION = '1.0.20';
 const STORE_KEY = 'trainingsbuch.v1';
 const BACKUP_NAME = 'trainingsbuch-sicherung.json';
 const DAYS = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
@@ -284,7 +284,7 @@ function filterExList(q) {
 function viewExForm(s) {
   const f = s.form, isLib = s.target.kind !== 'plan';
   const num = (id, label, v, mode = 'numeric') => '<label class="list-row"><span class="grow">' + label + '</span><input id="' + id + '" class="field small num" inputmode="' + mode + '" value="' + esc(v == null ? '' : v) + '"></label>';
-  let b = '<label class="sr" for="f-name">Name</label><input id="f-name" class="field" placeholder="Name der Übung" value="' + esc(f.name) + '" autocomplete="off">';
+  let b = (hasAnim(f.name) ? animSvg(f.name, 'big') : '') + '<label class="sr" for="f-name">Name</label><input id="f-name" class="field" placeholder="Name der Übung" value="' + esc(f.name) + '" autocomplete="off">';
   if (s.target.kind === 'plan' || (s.target.kind === 'lib' && s.target.id)) b += '<div class="sub" style="padding:0 4px">Die Statistik hängt am Namen. Wenn du ihn änderst, beginnt für die Übung ein neuer Verlauf.</div>';
   b += '<div class="seg" role="group" aria-label="Art"><button data-act="f-art" data-v="gewicht" aria-pressed="' + (f.art === 'gewicht' || !f.art) + '">Gewicht</button><button data-act="f-art" data-v="koerpergewicht" aria-pressed="' + (f.art === 'koerpergewicht') + '">Körper</button><button data-act="f-art" data-v="cardio" aria-pressed="' + (f.art === 'cardio') + '">Cardio</button></div>';
   if (isLib) b += '<label class="list-row card"><span class="grow">Muskelgruppe</span><select id="f-gruppe" class="field small" style="width:150px">' + GRUPPEN.map((g) => '<option' + (g === (f.gruppe || 'Sonstiges') ? ' selected' : '') + '>' + g + '</option>').join('') + '</select></label>';
@@ -511,6 +511,79 @@ function applyWarmups(exs) {
     if (ex.rows.filter((r) => r.warm).length !== n || ex.warmAuto !== n) { setWarm(ex, n); ex.warmAuto = n; }
   });
 }
+/* ---------- Animationen: Strichfigur aus Gelenkwinkeln, zwei Endstellungen ---------- */
+// Winkel in Grad, 0 = nach rechts, 90 = nach unten (Bildschirmkoordinaten). Die Figur schaut nach rechts.
+const SEG = { shin: 40, thigh: 42, torso: 52, neck: 7, head: 9, upper: 30, fore: 28, foot: 12 };
+function pose(p) {
+  const R = Math.PI / 180, pt = (o, a, l) => [o[0] + Math.cos(a * R) * l, o[1] + Math.sin(a * R) * l];
+  let hip, knee, ankle;
+  if (p.root === 'ankle') { ankle = [p.x, p.y]; knee = pt(ankle, p.shin, SEG.shin); hip = pt(knee, p.thigh, SEG.thigh); }
+  else { hip = [p.x, p.y]; knee = pt(hip, p.thigh, SEG.thigh); ankle = pt(knee, p.shin, SEG.shin); }
+  const sh = pt(hip, p.torso, SEG.torso), nk = pt(sh, p.neck, SEG.neck), head = pt(nk, p.neck, SEG.head);
+  const el = pt(sh, p.upper, SEG.upper), hand = pt(el, p.fore, SEG.fore);
+  return { hip, knee, ankle, toe: pt(ankle, p.foot || 0, SEG.foot), sh, nk, head, el, hand };
+}
+const L = (a, b) => 'M' + a[0].toFixed(1) + ' ' + a[1].toFixed(1) + 'L' + b[0].toFixed(1) + ' ' + b[1].toFixed(1);
+const ANIM = {
+  'Latzug': {
+    view: '0 -26 200 186',
+    a: { root: 'hip', x: 86, y: 106, thigh: 0, shin: 95, foot: 0, torso: -96, neck: -92, upper: -82, fore: -84 },
+    b: { root: 'hip', x: 86, y: 106, thigh: 0, shin: 95, foot: 0, torso: -110, neck: -98, upper: 100, fore: -60 },
+    // Die Ellbogen laufen seitlich in einem Bogen nach unten. Von der Seite sieht man das als Weg senkrecht durch die Schulter,
+    // in der Mitte verkürzt; die Stange fährt gerade nach unten zur oberen Brust.
+    arms: (J, t) => {
+      const S = J.sh, ang = Math.PI * 0.92 * t;
+      const el = [S[0] + 4 - 9 * t, S[1] - 30 * Math.cos(ang)];
+      const hand = [S[0] + 11 - 1 * t, S[1] - 58 + 66 * t];
+      return { el, hand };
+    },
+    // Gerät: Säule mit Gewichtsblock, Zug über eine Rolle zur Stange, Sitz und Knie-Polster
+    gear: (J, t) => {
+      const lift = t * 18, pul = [93, -16];
+      return '<g class="gear">' +
+        '<path d="M172 152V-20H88" class="frame"/><circle cx="93" cy="-16" r="5" class="wheel"/>' +
+        '<path d="' + L(pul, J.hand) + 'M172 -20V' + (96 - lift).toFixed(1) + '" class="cable"/>' +
+        '<rect x="161" y="' + (96 - lift).toFixed(1) + '" width="22" height="30" rx="3" class="stack"/>' +
+        '<rect x="62" y="110" width="44" height="8" rx="3" class="pad"/><path d="M84 118V152" class="frame"/>' +
+        '<rect x="110" y="90" width="26" height="9" rx="4" class="pad"/><path d="M123 99V152" class="frame thin"/>' +
+        '</g><path d="M' + (J.hand[0] - 22).toFixed(1) + ' ' + (J.hand[1] + 7).toFixed(1) + 'L' + (J.hand[0] - 15).toFixed(1) + ' ' + (J.hand[1] + 1).toFixed(1) + 'H' + (J.hand[0] + 15).toFixed(1) + 'L' + (J.hand[0] + 22).toFixed(1) + ' ' + (J.hand[1] + 7).toFixed(1) + '" class="bar"/>';
+    },
+    phases: ['Ziehen', 'Kurz halten', 'Langsam zurück', 'Arme lang'],
+    cues: ['Oberschenkel fest unter das Polster, Oberkörper leicht nach hinten lehnen.', 'Stange etwas breiter als schulterbreit greifen.',
+      'Brust raus, Schultern nach unten ziehen und die Stange zur oberen Brust führen.', 'Langsam zurück, bis die Arme fast gestreckt sind.']
+  }
+};
+const hasAnim = (name) => !!ANIM[name];
+function animFrame(A, t, ghost) {
+  const lerp = (k) => (typeof A.a[k] === 'number' ? A.a[k] + (A.b[k] - A.a[k]) * t : A.a[k]);
+  const p = {}; Object.keys(A.a).forEach((k) => { p[k] = lerp(k); });
+  const J = pose(p);
+  if (A.arms) Object.assign(J, A.arms(J, t));
+  const body = '<path d="' + L(J.hip, J.knee) + L(J.knee, J.ankle) + L(J.ankle, J.toe) + '" class="limb"/>' +
+    '<path d="' + L(J.hip, J.sh) + L(J.sh, J.nk) + '" class="torso"/><circle cx="' + J.head[0].toFixed(1) + '" cy="' + J.head[1].toFixed(1) + '" r="' + SEG.head + '" class="head"/>' +
+    '<path d="' + L(J.sh, J.el) + L(J.el, J.hand) + '" class="limb arm"/>';
+  return ghost ? '<g class="ghost">' + body + '</g>' : '<line x1="0" y1="152" x2="200" y2="152" class="ground"/>' + A.gear(J, t) + body;
+}
+const animSvg = (name, cls) => '<svg class="anim ' + (cls || '') + '" viewBox="' + ANIM[name].view + '" data-anim="' + esc(name) + '" role="img" aria-label="Animation: ' + esc(name) + '"></svg>';
+// Ein gemeinsamer Takt für alle sichtbaren Animationen: ziehen 1,1 s, halten, langsam zurück 1,5 s, halten
+const animPhase = (ms) => { const c = ms % 3400; return c < 1100 ? 0 : c < 1500 ? 1 : c < 3000 ? 2 : 3; };
+function animT(ms) {
+  const c = ms % 3400, e = (x) => (x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2);
+  return c < 1100 ? e(c / 1100) : c < 1500 ? 1 : c < 3000 ? 1 - e((c - 1500) / 1500) : 0;
+}
+let animOn = false;
+function animLoop(ms) {
+  const els = document.querySelectorAll('svg[data-anim]');
+  if (!els.length) { animOn = false; return; }
+  const still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  els.forEach((el) => { const A = ANIM[el.dataset.anim]; if (A) el.innerHTML = still ? animFrame(A, 0, true) + animFrame(A, 1) : animFrame(A, animT(ms)); });
+  const cap = document.querySelector('[data-anim-cap]');
+  if (cap && !still) { const A = ANIM[cap.dataset.animCap], txt = A && A.phases ? A.phases[animPhase(ms)] : ''; if (cap.textContent !== txt) cap.textContent = txt; }
+  if (still) { animOn = false; return; }
+  requestAnimationFrame(animLoop);
+}
+function startAnims() { if (!animOn && document.querySelector('svg[data-anim]')) { animOn = true; requestAnimationFrame(animLoop); } }
+
 function prevText(s, art) { return art === 'cardio' ? cardioText(s) : art === 'koerpergewicht' ? s.reps + ' Wdh.' : fmtKg(s.kg) + ' × ' + s.reps; }
 
 /* ---------- Training ---------- */
@@ -819,6 +892,7 @@ function render() {
   ui.shownSheet = ui.sheet ? ui.sheet.type : null;
   ui.newRow = null;
   tick();
+  startAnims();
 }
 
 function viewTabbar() {
@@ -1019,6 +1093,7 @@ function viewWorkout() {
   h += '<div class="ex-head"><div class="grow"><h1 class="title">' + esc(ex.name) + '</h1><div class="sub">' + (note ? 'Notiz: ' + esc(note) : '<button class="btn link" style="height:28px;padding:0" data-act="edit-note">Notiz hinzufügen</button>') + '</div></div><button class="icon-btn press" data-act="ex-menu" aria-label="Weitere Aktionen für ' + esc(ex.name) + '">' + ICON.dots + '</button></div>';
   const canSkip = a.exercises.some((e, i) => i > a.cur && !exDone(e));
   h += '<div class="ex-actions"><button class="chip press" data-act="swap-open">Tauschen</button><button class="chip press" data-act="order-open"' + (a.exercises.length > 1 ? '' : ' disabled') + '>Reihenfolge</button><button class="chip press" data-act="skip-ex"' + (canSkip ? '' : ' disabled') + '>Überspringen</button></div>';
+  if (hasAnim(ex.name)) h += '<button class="card anim-card press" data-act="anim" data-name="' + esc(ex.name) + '" aria-label="So geht ' + esc(ex.name) + ', Ausführung ansehen">' + animSvg(ex.name, 'small') + '<div class="grow" style="text-align:left"><div class="headline">So geht\u2019s</div><div class="sub">' + esc(ANIM[ex.name].cues[0]) + '</div></div><span class="chev" aria-hidden="true">›</span></button>';
   if (isCardio(ex)) return h + viewCardio(a, ex, ci) + '</div>';
   // Timer
   h += '<div class="card timer idle" id="timer"><div class="timer-top"><div style="display:flex;align-items:baseline"><span class="caps" id="t-label">Pause</span><span class="timer-time num" id="t-time">' + fmtClock(pauseFor(ex)) + '</span></div><span class="sub num" id="t-total"></span></div><div class="bar"><div id="t-bar" style="width:0%"></div></div><div class="grid3"><button class="btn soft press" data-act="t-minus">−15 s</button><button class="btn soft press" data-act="t-plus">+15 s</button><button class="btn grey press" data-act="t-skip" style="font-size:14px">Pause beenden</button></div></div>';
@@ -1514,6 +1589,8 @@ function viewSheet(enter) {
     b = head('Satz hinzufügen') + '<button class="btn primary press" data-act="add" data-warm="0">Arbeitssatz</button><button class="btn press" style="width:100%" data-act="add" data-warm="1">Aufwärmsatz</button>';
   } else if (s.type === 'session') {
     b = viewSessionSheet(head, s.id);
+  } else if (s.type === 'anim') {
+    b = head(s.name) + '<div class="anim-wrap">' + animSvg(s.name, 'big') + '<div class="anim-cap" data-anim-cap="' + esc(s.name) + '" aria-hidden="true"></div></div><div class="card">' + ANIM[s.name].cues.map((c, i) => '<div class="list-row"><span class="step-num num">' + (i + 1) + '</span><span class="grow">' + esc(c) + '</span></div>').join('') + '</div>';
   } else if (s.type === 'pre-swap') {
     const t = trainingById(s.tid), ue = t ? previewList(t) : [];
     b = head('Übung tauschen') + '<div class="sub" style="padding:0 4px">Statt „' + esc(ue[s.i] ? ue[s.i].name : '') + '“. Gilt nur für das nächste Training, dein Plan bleibt unverändert.</div>' + viewExList('pre-pick', new Set(ue.map((u) => u.name))).replace(/schon drin/g, 'im Training');
@@ -1728,6 +1805,7 @@ document.addEventListener('click', (ev) => {
   switch (act) {
     case 'tab': readInputsIntoRow(); ui.tab = d.id; ui.sheet = null; render(); window.scrollTo(0, 0); return;
     case 'open-session': ui.sheet = { type: 'session', id: d.id }; render(); return;
+    case 'anim': ui.sheet = { type: 'anim', name: d.name, back: ui.sheet && ui.sheet.type !== 'anim' ? ui.sheet : undefined }; render(); return;
     case 'ro-move': reorderList(d.ro, +d.i, +d.i + +d.d, d.tid); return;
     case 'pre-swap': { if (blockedByDemo()) return; const t = nextTraining(); if (!t) return; ui.sheet = { type: 'pre-swap', tid: t.id, i: +d.i }; render(); return; }
     case 'pre-pick': {
