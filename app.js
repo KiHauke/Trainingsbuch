@@ -1,7 +1,7 @@
 /* Trainingsbuch – Offline-Fitness-App. Alle Daten bleiben im Browser des Geräts. */
 'use strict';
 
-const APP_VERSION = '1.0.21';
+const APP_VERSION = '1.0.22';
 const STORE_KEY = 'trainingsbuch.v1';
 const BACKUP_NAME = 'trainingsbuch-sicherung.json';
 const DAYS = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
@@ -45,6 +45,9 @@ const $ = (sel) => document.querySelector(sel);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const pad = (n) => String(n).padStart(2, '0');
 const fmtKg = (k) => (Math.round(k * 100) / 100).toLocaleString('de-DE', { maximumFractionDigits: 2 });
+// Für Eingabefelder: ohne Tausenderpunkt, damit der Wert beim Zurücklesen gleich bleibt
+const fmtIn = (k) => (Math.round(k * 100) / 100).toLocaleString('de-DE', { maximumFractionDigits: 2, useGrouping: false });
+const mz = (n, one, many) => n + ' ' + (n === 1 ? one : many);
 const fmtInt = (n) => Math.round(n).toLocaleString('de-DE');
 function fmtClock(sec) { sec = Math.max(0, Math.round(sec)); return Math.floor(sec / 60) + ':' + pad(sec % 60); }
 function fmtDur(sec) {
@@ -53,10 +56,18 @@ function fmtDur(sec) {
   return h ? h + ':' + pad(m) + ':' + pad(s) : m + ':' + pad(s);
 }
 function fmtMin(sec) { const m = Math.round(sec / 60); return m < 60 ? m + ' min' : Math.floor(m / 60) + ' h ' + (m % 60) + ' min'; }
-function bigNumStyle(txt) { const n = String(txt).length; return n <= 3 ? '' : ' style="font-size:' + (n === 4 ? 27 : 23) + 'px"'; }
+function bigNumStyle(txt) { const n = String(txt).length; return n <= 3 ? '' : ' style="font-size:' + (n === 4 ? 24 : n === 5 ? 21 : n === 6 ? 17 : 14) + 'px"'; }
 function dayKey(d) { d = new Date(d); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
 function fmtDate(ts) { return new Date(ts).toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'short' }); }
-function parseNum(v) { const n = parseFloat(String(v).replace(',', '.')); return isFinite(n) ? n : null; }
+// Liest deutsche Eingaben: „52,5“, „52.5“, „1.250,5“ und „1.000“ (Tausenderpunkt)
+function parseNum(v) {
+  if (typeof v === 'number') return isFinite(v) ? v : null;
+  let s = String(v ?? '').trim();
+  if (s.includes(',') || /^\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, '').replace(',', '.');
+  const n = parseFloat(s);
+  return isFinite(n) ? n : null;
+}
+const MAX_WDH = 300;
 // Geschätztes 1RM nach Epley. Über 10 Wiederholungen schätzt die Formel zu hoch: jede weitere zählt nur halb, ab 20 keine mehr.
 const e1rm = (kg, reps) => {
   if (!(kg > 0 && reps > 0)) return 0;
@@ -294,7 +305,7 @@ function viewExForm(s) {
       CARDIO_KEYS.filter((k) => k !== 'min').map((k) => '<button class="chip press" data-act="f-feld" data-k="' + k + '" aria-pressed="' + fe.includes(k) + '">' + CARDIO_FELDER[k].label + '</button>').join('') + '</div><div class="sub" style="padding:0 4px">Die Minuten sind immer dabei.</div>';
   } else {
   b += '<div class="card">' + num('f-saetze', 'Sätze', f.saetze) + num('f-min', 'Wiederholungen von', f.wdhMin) + num('f-max', 'Wiederholungen bis', f.wdhMax) + num('f-warm', 'Aufwärmsätze', f.aufwaermsaetze);
-  if (f.art !== 'koerpergewicht') b += num('f-start', 'Startgewicht (kg)', f.startGewicht ? fmtKg(f.startGewicht) : '', 'decimal') + num('f-steig', 'Steigerung (kg)', fmtKg(f.steigerung || 2.5), 'decimal');
+  if (f.art !== 'koerpergewicht') b += num('f-start', 'Startgewicht (kg)', f.startGewicht ? fmtIn(f.startGewicht) : '', 'decimal') + num('f-steig', 'Steigerung (kg)', fmtIn(f.steigerung || 2.5), 'decimal');
   b += num('f-pause', 'Pause (Sekunden, leer = Standard)', f.pause || '') + '</div>';
   }
   b += '<textarea id="f-notiz" class="field" placeholder="Feste Notiz, z. B. Sitzhöhe" aria-label="Notiz">' + esc(f.notiz || '') + '</textarea>';
@@ -716,9 +727,9 @@ async function importPlan(input) {
     const plan = normalizePlan(JSON.parse(await readFile(input)));
     const n = plan.trainings.reduce((a, t) => a + t.uebungen.length, 0);
     input.value = '';
-    if (!(await ask('Plan „' + plan.name + '“ mit ' + plan.trainings.length + ' Trainings und ' + n + ' Übungen übernehmen? Deine bisherigen Trainings bleiben erhalten.', 'Übernehmen'))) return;
+    if (!(await ask('Plan „' + plan.name + '“ mit ' + mz(plan.trainings.length, 'Training', 'Trainings') + ' und ' + mz(n, 'Übung', 'Übungen') + ' übernehmen? Deine bisherigen Trainings bleiben erhalten.', 'Übernehmen'))) return;
     applyPlan(plan); render(); toast('Plan übernommen');
-  } catch (e) { info('Plan nicht lesbar: ' + (e instanceof SyntaxError ? 'Die Datei ist kein gültiges JSON.' : e.message)); }
+  } catch (e) { info(e instanceof SyntaxError ? 'Diese Datei lässt sich nicht als Trainingsplan lesen, sie ist beschädigt oder hat das falsche Format. Dein bisheriger Plan bleibt unverändert.' : 'Plan nicht lesbar: ' + e.message); }
   input.value = '';
 }
 async function loadSamplePlan() {
@@ -924,14 +935,14 @@ function viewSessionEdit() {
     if (isCardio(e)) {
       const fe = cardioFelder(e);
       b += '<div class="card sets"><div style="padding:12px 12px 4px;display:flex;align-items:center;gap:8px"><div class="headline" style="flex:1">' + esc(e.name) + '</div><button class="btn link press danger" style="height:32px;padding:0" data-act="se-del-ex" data-e="' + ei + '">Entfernen</button></div>' +
-        e.sets.map((x, si) => '<div style="padding:6px 12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;border-top:0.5px solid var(--line)">' + fe.map((k) => '<label class="sub" style="display:flex;flex-direction:column;gap:2px">' + CARDIO_FELDER[k].label + '<input class="se-in" style="max-width:76px" inputmode="' + CARDIO_FELDER[k].mode + '" data-se="' + k + '" data-e="' + ei + '" data-s="' + si + '" value="' + (x[k] != null ? fmtKg(x[k]) : '') + '"></label>').join('') + '<button class="se-x press" style="margin-left:auto" data-act="se-del-set" data-e="' + ei + '" data-s="' + si + '" aria-label="Durchgang ' + (si + 1) + ' entfernen">✕</button></div>').join('') +
+        e.sets.map((x, si) => '<div style="padding:6px 12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;border-top:0.5px solid var(--line)">' + fe.map((k) => '<label class="sub" style="display:flex;flex-direction:column;gap:2px">' + CARDIO_FELDER[k].label + '<input class="se-in" style="max-width:76px" inputmode="' + CARDIO_FELDER[k].mode + '" data-se="' + k + '" data-e="' + ei + '" data-s="' + si + '" value="' + (x[k] != null ? fmtIn(x[k]) : '') + '"></label>').join('') + '<button class="se-x press" style="margin-left:auto" data-act="se-del-set" data-e="' + ei + '" data-s="' + si + '" aria-label="Durchgang ' + (si + 1) + ' entfernen">✕</button></div>').join('') +
         '<button class="add-set press" data-act="se-add-set" data-e="' + ei + '">+ Durchgang</button></div>';
       return;
     }
     const bw = e.art === 'koerpergewicht'; let n = 0;
     b += '<div class="card sets"><div style="padding:12px 12px 4px;display:flex;align-items:center;gap:8px"><div class="headline" style="flex:1">' + esc(e.name) + '</div><button class="btn link press danger" style="height:32px;padding:0" data-act="se-del-ex" data-e="' + ei + '">Entfernen</button></div>' +
       '<div class="tr th"><div class="caps">Satz</div><div></div><div class="caps">' + (bw ? '' : 'kg') + '</div><div class="caps">Wdh.</div><div></div></div>' +
-      e.sets.map((x, si) => '<div class="tr num"><div class="lbl' + (x.warm ? ' w' : '') + '">' + (x.warm ? 'W' : ++n) + '</div><div></div><div>' + (bw ? '' : '<input class="se-in" inputmode="decimal" data-se="kg" data-e="' + ei + '" data-s="' + si + '" value="' + (x.kg != null ? fmtKg(x.kg) : '') + '" aria-label="' + esc(e.name) + ', Satz ' + (si + 1) + ', kg">') + '</div><div><input class="se-in" inputmode="numeric" data-se="reps" data-e="' + ei + '" data-s="' + si + '" value="' + (x.reps != null ? x.reps : '') + '" aria-label="' + esc(e.name) + ', Satz ' + (si + 1) + ', Wiederholungen"></div><div><button class="se-x press" data-act="se-del-set" data-e="' + ei + '" data-s="' + si + '" aria-label="Satz ' + (si + 1) + ' entfernen">✕</button></div></div>').join('') +
+      e.sets.map((x, si) => '<div class="tr num"><div class="lbl' + (x.warm ? ' w' : '') + '">' + (x.warm ? 'W' : ++n) + '</div><div></div><div>' + (bw ? '' : '<input class="se-in" inputmode="decimal" data-se="kg" data-e="' + ei + '" data-s="' + si + '" value="' + (x.kg != null ? fmtIn(x.kg) : '') + '" aria-label="' + esc(e.name) + ', Satz ' + (si + 1) + ', kg">') + '</div><div><input class="se-in" inputmode="numeric" data-se="reps" data-e="' + ei + '" data-s="' + si + '" value="' + (x.reps != null ? x.reps : '') + '" aria-label="' + esc(e.name) + ', Satz ' + (si + 1) + ', Wiederholungen"></div><div><button class="se-x press" data-act="se-del-set" data-e="' + ei + '" data-s="' + si + '" aria-label="Satz ' + (si + 1) + ' entfernen">✕</button></div></div>').join('') +
       '<button class="add-set press" data-act="se-add-set" data-e="' + ei + '">+ Satz</button></div>';
   });
   b += '<button class="btn press" style="width:100%" data-act="se-add-ex">+ Übung hinzufügen</button>';
@@ -946,6 +957,7 @@ function saveSE() {
   if (!(d.dur >= 1 && d.dur <= 600)) { info('Bitte gib eine Dauer zwischen 1 und 600 Minuten an.'); return; }
   const exercises = d.exercises.map((e) => Object.assign({}, e, { sets: isCardio(e) ? e.sets.filter((x) => CARDIO_KEYS.some((k) => x[k] > 0)).map(cardioPick) : e.sets.filter((x) => x.reps >= 1).map((x) => ({ kg: e.art === 'gewicht' ? x.kg || 0 : 0, reps: x.reps, warm: !!x.warm })) })).filter((e) => e.sets.length);
   if (!exercises.length) { info('Trag mindestens einen Satz mit Wiederholungen oder einen Durchgang mit Zeit ein.'); return; }
+  if (exercises.some((e) => !isCardio(e) && e.sets.some((x) => x.reps > MAX_WDH))) { info('Bitte prüfe die Sätze: höchstens ' + MAX_WDH + ' Wiederholungen pro Satz.'); return; }
   const id = ui.se.id || uid();
   const s = { id, trainingId: d.trainingId, trainingName: d.trainingName, start, end: start + d.dur * 60000, schlaf: d.schlaf, energie: d.energie, tag: d.tag, sterne: d.sterne, notiz: (d.notiz || '').trim() || null, exercises };
   if (ui.se.id) { const old = D.sessions.find((x) => x.id === id); if (old && old.demo) return; D.sessions = D.sessions.filter((x) => x.id !== id); }
@@ -976,7 +988,7 @@ function viewHome() {
   if (hasDemo()) {
     h += '<div class="banner" style="background:var(--accent-soft);color:var(--accent-soft-text)"><span style="flex:1">Du siehst Beispieldaten. Eigene Trainings und Werte kannst du erst nach dem Entfernen eintragen.</span><button class="btn press" data-act="demo-remove">Entfernen</button></div>';
   } else if (D.lastBackup == null ? realSessions >= 1 : Date.now() - D.lastBackup > 7 * 864e5 && realSessions) {
-    h += '<div class="banner"><span style="flex:1">Deine letzte Sicherung ist über eine Woche her.</span><button class="btn soft press" data-act="backup">Sichern</button></div>';
+    h += '<div class="banner"><span style="flex:1">' + (D.lastBackup == null ? 'Du hast deine Trainings noch nie gesichert.' : 'Deine letzte Sicherung ist über eine Woche her.') + '</span><button class="btn soft press" data-act="backup">Sichern</button></div>';
   }
   if (!D.plan) {
     h += '<div style="flex:1;min-height:calc(100vh - 240px);display:flex;align-items:center"><div class="card" style="width:100%;padding:24px 18px;display:flex;flex-direction:column;gap:12px;align-items:center;text-align:center">' +
@@ -996,7 +1008,7 @@ function viewHome() {
     const list = demo ? ue.map((u) => '<div class="list-row">' + line(u) + '</div>').join('')
       : '<div class="reorder" data-ro="pre" data-tid="' + esc(t.id) + '">' + ue.map((u, i) => '<div class="list-row ro-item" data-i="' + i + '">' + line(u) + '<button class="btn link press" style="height:32px;padding:0 4px" data-nodrag data-act="pre-swap" data-i="' + i + '" aria-label="' + esc(u.name) + ' tauschen">Tauschen</button>' + GRIP + srMove('pre', t.id, i, ue.length, u.name) + '</div>').join('') + '</div>';
     h += '<div class="section-head"><span class="caps">' + (D.settings.modus === 'wochentage' ? 'Heute' : 'Als Nächstes') + '</span></div>';
-    h += '<div class="card"><div style="padding:14px 14px 6px"><div class="title">' + esc(t.id) + ' · ' + esc(t.name) + '</div><div class="sub">' + ue.length + ' Übungen' + (demo ? '' : ' · Zum Verschieben gedrückt halten und ziehen') + '</div>' + (changed ? '<div class="sub" style="display:flex;align-items:center;gap:8px;margin-top:4px"><span style="flex:1">Für dieses Training angepasst, dein Plan bleibt gleich.</span><button class="btn link press" style="height:28px;padding:0" data-act="pre-reset">Zurücksetzen</button></div>' : '') + '</div>' + list + '<div style="padding:12px 14px 14px">' + (demo
+    h += '<div class="card"><div style="padding:14px 14px 6px"><div class="title">' + esc(t.id) + ' · ' + esc(t.name) + '</div><div class="sub">' + mz(ue.length, 'Übung', 'Übungen') + (demo ? '' : ' · Zum Verschieben gedrückt halten und ziehen') + '</div>' + (changed ? '<div class="sub" style="display:flex;align-items:center;gap:8px;margin-top:4px"><span style="flex:1">Für dieses Training angepasst, dein Plan bleibt gleich.</span><button class="btn link press" style="height:28px;padding:0" data-act="pre-reset">Zurücksetzen</button></div>' : '') + '</div>' + list + '<div style="padding:12px 14px 14px">' + (demo
       ? '<button class="btn primary" disabled>Training starten</button><div class="sub" style="margin-top:8px">Mit Beispieldaten kannst du kein eigenes Training starten. Entferne sie zuerst.</div>'
       : '<button class="btn primary press" data-act="start" data-id="' + esc(t.id) + '">Training starten</button>') + '</div></div>';
   } else {
@@ -1049,7 +1061,7 @@ function viewWorkout() {
     const r = ex.rows[ci];
     const step = ex.cfg.steigerung || 2.5;
     h += '<div class="' + (bw ? '' : 'grid2') + '">';
-    if (!bw) h += '<div class="card stepper"><div class="caps">Gewicht kg</div><div class="ctl"><button class="press" data-act="kg" data-d="-' + step + '" aria-label="Gewicht weniger">−</button><input id="in-kg" inputmode="decimal" aria-label="Gewicht in kg" value="' + fmtKg(r.kg) + '"' + bigNumStyle(fmtKg(r.kg)) + '><button class="press" data-act="kg" data-d="' + step + '" aria-label="Gewicht mehr">+</button></div></div>';
+    if (!bw) h += '<div class="card stepper"><div class="caps">Gewicht kg</div><div class="ctl"><button class="press" data-act="kg" data-d="-' + step + '" aria-label="Gewicht weniger">−</button><input id="in-kg" inputmode="decimal" aria-label="Gewicht in kg" value="' + fmtIn(r.kg) + '"' + bigNumStyle(fmtIn(r.kg)) + '><button class="press" data-act="kg" data-d="' + step + '" aria-label="Gewicht mehr">+</button></div></div>';
     h += '<div class="card stepper"><div class="caps">Wiederholungen</div><div class="ctl"><button class="press" data-act="reps" data-d="-1" aria-label="Wiederholungen weniger">−</button><input id="in-reps" inputmode="numeric" aria-label="Wiederholungen" value="' + r.reps + '"><button class="press" data-act="reps" data-d="1" aria-label="Wiederholungen mehr">+</button></div></div>';
     h += '</div>';
     const lbl = r.warm ? 'Aufwärmsatz abschließen' : 'Satz ' + ex.rows.slice(0, ci + 1).filter((x) => !x.warm).length + ' abschließen';
@@ -1076,7 +1088,7 @@ function viewCardio(a, ex, ci) {
   h += '<div class="sub" style="padding:0 4px">' + esc(ex.hint) + '</div>';
   if (ci >= 0) {
     const r = ex.rows[ci];
-    h += '<div class="grid2">' + fe.map((k) => { const F = CARDIO_FELDER[k], v = r[k] != null ? fmtKg(r[k]) : '';
+    h += '<div class="grid2">' + fe.map((k) => { const F = CARDIO_FELDER[k], v = r[k] != null ? fmtIn(r[k]) : '';
       return '<div class="card stepper"><div class="caps">' + F.label + '</div><div class="ctl"><button class="press" data-act="cd" data-k="' + k + '" data-d="-' + F.step + '" aria-label="' + F.label + ' weniger">−</button><input id="in-cd-' + k + '" inputmode="' + F.mode + '" aria-label="' + F.label + '" value="' + v + '"' + bigNumStyle(v) + '><button class="press" data-act="cd" data-k="' + k + '" data-d="' + F.step + '" aria-label="' + F.label + ' mehr">+</button></div></div>'; }).join('') + '</div>';
     h += '<button class="btn primary press" data-act="complete">Erledigt</button>';
   } else {
@@ -1105,7 +1117,8 @@ function viewFinish() {
   for (let i = 1; i <= 5; i++) h += '<button class="press" data-act="star" data-n="' + i + '" aria-pressed="' + (ui.stars >= i) + '" aria-label="' + i + ' von 5 Sternen">' + ICON.star + '</button>';
   h += '</div></div>';
   h += '<div class="card pad" style="display:flex;flex-direction:column;gap:8px"><label class="headline" for="in-sess-note">Notiz zum Training</label><textarea id="in-sess-note" class="field" style="min-height:96px" placeholder="Wie lief es, was war los, was willst du dir merken?">' + esc(ui.sessNote || '') + '</textarea></div>';
-  h += '<button class="btn primary press" data-act="save-session"' + (ui.stars ? '' : ' disabled') + '>Training speichern</button>';
+  if (!ui.stars) h += '<div class="sub" id="stars-hint" style="text-align:center">Zum Speichern bitte erst 1 bis 5 Sterne vergeben.</div>';
+  h += '<button class="btn primary press" data-act="save-session"' + (ui.stars ? '' : ' disabled aria-describedby="stars-hint"') + '>Training speichern</button>';
   h += '<button class="btn press" style="width:100%" data-act="back-to-workout">Zurück zum Training</button>';
   return h + '</div>';
 }
@@ -1188,6 +1201,7 @@ function viewAnalyse() {
   let h = '<div class="screen"><h1 class="large-title">Analyse</h1>';
   const n = D.sessions.length;
   if (!n) return h + '<div class="card pad" style="display:flex;flex-direction:column;gap:10px"><div class="headline">Noch keine Trainings</div><div class="sub">Nach deinem ersten Training siehst du hier deine Werte. Zum Ausprobieren kannst du Beispieldaten laden und später wieder entfernen.</div>' + demoButton() + '</div></div>';
+  if (hasDemo()) h += '<div class="banner" style="background:var(--accent-soft);color:var(--accent-soft-text)"><span style="flex:1">Diese Auswertung zeigt Beispieldaten, nicht deine eigenen.</span></div>';
   const last30 = D.sessions.filter((s) => s.start > Date.now() - 30 * 864e5).length;
   const rated = D.sessions.filter((s) => s.sterne);
   const avgStars = rated.length ? rated.reduce((a, s) => a + s.sterne, 0) / rated.length : null;
@@ -1269,7 +1283,7 @@ function viewKraft() {
   const lastX = all.pts[all.pts.length - 1].x;
   const ref4 = ([...all.pts].reverse().find((p) => p.x <= lastX - 27 * 864e5) || all.pts[0]).y;
   h += '<div class="card pad" style="display:flex;flex-direction:column;gap:6px"><div style="display:flex;align-items:baseline;gap:10px"><span class="num" style="font-size:34px;font-weight:700;letter-spacing:-0.02em;color:' + (lastY >= first ? 'var(--accent)' : 'var(--warm)') + '">' + fmtCh(lastY / first * 100 - 100) + '</span><span class="sub">seit ' + esc(new Date(all.pts[0].x).toLocaleDateString('de-DE', { day: 'numeric', month: 'long' })) + '</span></div>' +
-    '<div class="sub num">Letzte 4 Wochen: ' + fmtCh(lastY / ref4 * 100 - 100) + ' · aus ' + all.n + ' Übungen</div>' +
+    '<div class="sub num">Letzte 4 Wochen: ' + fmtCh(lastY / ref4 * 100 - 100) + ' · aus ' + mz(all.n, 'Übung', 'Übungen') + '</div>' +
     (() => {
       // Körpergewicht als Wochenschnitt, ebenfalls ab 100, damit beide Linien vergleichbar sind
       const wpts = [];
@@ -1304,7 +1318,7 @@ function viewKraft() {
       const k = kraftIndex((n) => set.has(n));
       if (k.pts.length < 2) return '';
       const ch = k.pts[k.pts.length - 1].y / k.pts[0].y * 100 - 100;
-      return '<div class="list-row num"><div class="grow">' + esc(t.name) + '<div class="sub">' + k.n + ' Übungen</div></div><div style="font-weight:600;color:' + (ch >= 0 ? 'var(--accent)' : 'var(--warm)') + '">' + fmtCh(ch) + '</div></div>';
+      return '<div class="list-row num"><div class="grow">' + esc(t.name) + '<div class="sub">' + mz(k.n, 'Übung', 'Übungen') + '</div></div><div style="font-weight:600;color:' + (ch >= 0 ? 'var(--accent)' : 'var(--warm)') + '">' + fmtCh(ch) + '</div></div>';
     }).join('');
     if (rows) h += '<div class="card">' + rows + '</div>';
   }
@@ -1430,7 +1444,7 @@ function viewCorrelations() {
   pairs.sort((a, b) => Math.abs(b.r) - Math.abs(a.r));
   h += '<div class="card">' + pairs.map((p) => {
     const t = corrText(p.r);
-    return '<div class="list-row"><div class="grow"><div>' + esc(p.label) + ' und Bewertung</div><div class="sub">' + t.word + ' (r = ' + p.r.toLocaleString('de-DE', { maximumFractionDigits: 2 }) + ', ' + p.n + ' Trainings' + (t.a >= 0.2 && !corrSure(p.r, p.n) ? ', noch unsicher' : '') + ')</div></div><div style="width:60px" class="bar" aria-hidden="true"><div style="width:' + Math.round(t.a * 100) + '%;background:' + (p.r >= 0 ? '#0B4AA2' : '#A14800') + '"></div></div></div>';
+    return '<div class="list-row"><div class="grow"><div>' + esc(p.label) + ' und Bewertung</div><div class="sub">' + t.word + ' (r = ' + p.r.toLocaleString('de-DE', { maximumFractionDigits: 2 }).replace('-', '−') + ', ' + p.n + ' Trainings' + (t.a >= 0.2 && !corrSure(p.r, p.n) ? ', noch unsicher' : '') + ')</div></div><div style="width:60px" class="bar" aria-hidden="true"><div style="width:' + Math.round(t.a * 100) + '%;background:' + (p.r >= 0 ? '#0B4AA2' : '#A14800') + '"></div></div></div>';
   }).join('') + '</div>';
   // Kraft und Körpergewicht
   if (ui.analyseEx) {
@@ -1439,7 +1453,7 @@ function viewCorrelations() {
     hist.forEach((x) => { const w = weightOn(dayKey(x.ts)); if (w != null) { xs.push(w); ys.push(x.e1rm); } });
     if (xs.length >= MIN_KORRELATION) {
       const r = pearson(xs, ys);
-      if (r != null) h += '<div class="card pad"><div>Körpergewicht und Kraft bei ' + esc(ui.analyseEx) + '</div><div class="sub">' + corrText(r).word + ' (r = ' + r.toLocaleString('de-DE', { maximumFractionDigits: 2 }) + ', ' + xs.length + ' Trainings' + (Math.abs(r) >= 0.2 && !corrSure(r, xs.length) ? ', noch unsicher' : '') + ')</div></div>';
+      if (r != null) h += '<div class="card pad"><div>Körpergewicht und Kraft bei ' + esc(ui.analyseEx) + '</div><div class="sub">' + corrText(r).word + ' (r = ' + r.toLocaleString('de-DE', { maximumFractionDigits: 2 }).replace('-', '−') + ', ' + xs.length + ' Trainings' + (Math.abs(r) >= 0.2 && !corrSure(r, xs.length) ? ', noch unsicher' : '') + ')</div></div>';
     }
   }
   return h + '<div class="sub" style="padding:0 4px">Ein Zusammenhang zeigt, was oft gemeinsam auftritt. Er beweist nicht, dass das eine das andere verursacht. „Noch unsicher“ heißt: Bei so wenigen Trainings kann das auch Zufall sein.</div>';
@@ -1459,7 +1473,7 @@ function viewGewicht() {
   const demo = hasDemo();
   let h = '<div class="screen"><h1 class="large-title">Gewicht</h1>';
   if (demo) h += '<div class="banner" style="background:var(--accent-soft);color:var(--accent-soft-text)"><span style="flex:1">Beispieldaten: Eintragen ist erst möglich, wenn du sie entfernt hast.</span><button class="btn press" data-act="demo-remove">Entfernen</button></div>';
-  else h += '<div class="card stepper" style="padding:12px"><div class="caps">' + (todayEntry ? 'Heute eingetragen' : 'Heute') + '</div><div class="ctl"><button class="press" data-act="w-step" data-d="-0.1" aria-label="0,1 kg weniger">−</button><input id="in-weight" inputmode="decimal" aria-label="Körpergewicht in kg" value="' + fmtKg(val) + '"><button class="press" data-act="w-step" data-d="0.1" aria-label="0,1 kg mehr">+</button></div><button class="btn primary press" style="margin-top:8px" data-act="w-save">' + (todayEntry ? 'Wert ändern' : 'Speichern') + '</button></div>';
+  else h += '<div class="card stepper" style="padding:12px"><div class="caps">' + (todayEntry ? 'Heute eingetragen, kg' : 'Heute, kg') + '</div><div class="ctl"><button class="press" data-act="w-step" data-d="-0.1" aria-label="0,1 kg weniger">−</button><input id="in-weight" inputmode="decimal" aria-label="Körpergewicht in kg" value="' + fmtIn(val) + '"><button class="press" data-act="w-step" data-d="0.1" aria-label="0,1 kg mehr">+</button></div><button class="btn primary press" style="margin-top:8px" data-act="w-save">' + (todayEntry ? 'Wert ändern' : 'Speichern') + '</button></div>';
   h += '<div class="kv num"><div class="card"><div class="caps">7-Tage-Schnitt</div><div class="v">' + (avg7 != null ? fmtKg(Math.round(avg7 * 10) / 10) + ' kg' : '–') + '</div></div><div class="card"><div class="caps">Ziel</div><div class="v">' + (goal ? fmtKg(goal) + ' kg' : '–') + '</div>' + (goal && cur != null ? '<div class="sub">' + (Math.abs(cur - goal) < 0.05 ? 'erreicht' : fmtKg(Math.round(Math.abs(cur - goal) * 10) / 10) + ' kg ' + (cur > goal ? 'über' : 'unter') + ' dem Ziel') + '</div>' : '') + '</div></div>';
   if (!ws.length) h += '<div class="card pad" style="display:flex;flex-direction:column;gap:10px"><div class="sub">Noch kein Verlauf. Zum Ausprobieren kannst du Beispieldaten laden und später wieder entfernen.</div>' + demoButton() + '</div>';
   if (ws.length) {
@@ -1468,9 +1482,9 @@ function viewGewicht() {
     const line = recent.map((w) => ({ x: new Date(w.date + 'T12:00').getTime(), y: Math.round(weightOn(w.date) * 100) / 100 }));
     h += '<div class="card pad"><div class="headline">Letzte 90 Tage</div><div class="sub">Punkte: Tageswerte · Linie: 7-Tage-Schnitt' + (goal ? ' · gestrichelt: Ziel' : '') + '</div>' + lineChart(pts, { dots: true, line, goal, label: 'Körpergewicht' }) + '</div>';
   }
-  if (!demo) h += '<div class="card pad" style="display:flex;gap:8px;align-items:center"><label for="in-goal" class="grow" style="flex:1">Zielgewicht (kg)</label><input id="in-goal" class="field num" style="width:110px;text-align:right" inputmode="decimal" value="' + (goal ? fmtKg(goal) : '') + '" placeholder="z. B. 80"><button class="btn soft press" data-act="goal-save">Setzen</button></div>';
+  if (!demo) h += '<div class="card pad" style="display:flex;gap:8px;align-items:center"><label for="in-goal" class="grow" style="flex:1">Zielgewicht (kg)</label><input id="in-goal" class="field num" style="width:110px;text-align:right" inputmode="decimal" value="' + (goal ? fmtIn(goal) : '') + '" placeholder="z. B. 80"><button class="btn soft press" data-act="goal-save">Setzen</button></div>';
   if (ws.length) {
-    h += '<div class="section-head"><span class="caps">Einträge</span></div><div class="card">' + ws.slice(-10).reverse().map((w) => '<div class="list-row num"><div class="grow">' + esc(fmtDate(w.date + 'T12:00')) + '</div><div>' + fmtKg(w.kg) + ' kg</div><button class="btn link danger' + (demo ? ' hidden' : '') + '" data-act="w-del" data-date="' + w.date + '" aria-label="Eintrag vom ' + esc(fmtDate(w.date + 'T12:00')) + ' löschen">Löschen</button></div>').join('') + '</div>';
+    h += '<div class="section-head"><span class="caps">Einträge</span></div><div class="card">' + ws.slice(-10).reverse().map((w) => '<div class="list-row num"><div class="grow">' + esc(fmtDate(w.date + 'T12:00')) + '</div><div>' + w.kg.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' kg</div><button class="btn link danger' + (demo ? ' hidden' : '') + '" data-act="w-del" data-date="' + w.date + '" aria-label="Eintrag vom ' + esc(fmtDate(w.date + 'T12:00')) + ' löschen">Löschen</button></div>').join('') + '</div>';
   }
   return h + '</div>';
 }
@@ -1574,6 +1588,7 @@ function tick() {
   const box = $('#timer');
   if (!a || !box) return;
   const tm = a.timer;
+  box.querySelectorAll('[data-act=t-minus], [data-act=t-skip]').forEach((b) => { if (b.disabled !== !tm) b.disabled = !tm; });
   const time = $('#t-time'), bar = $('#t-bar'), lbl = $('#t-label'), total = $('#t-total');
   if (!tm) {
     box.className = 'card timer idle';
@@ -1607,16 +1622,34 @@ function readInputsIntoRow() {
   const ex = curEx(), i = curRowIndex(ex); if (i < 0) return;
   if (isCardio(ex)) { CARDIO_KEYS.forEach((k) => { const el = $('#in-cd-' + k); if (el) { const v = parseNum(el.value); ex.rows[i][k] = v != null && v >= 0 ? v : null; } }); return; }
   const kg = $('#in-kg'), reps = $('#in-reps');
+  let ok = true;
   if (kg) {
     const v = parseNum(kg.value), r = ex.rows[i];
-    if (v != null && v >= 0 && v !== r.kg) {
+    if (v == null || v < 0) ok = false;
+    else if (v !== r.kg) {
       const before = r.kg;
       r.kg = v;
       // getipptes Gewicht gilt auch für die folgenden offenen Arbeitssätze, die noch den alten Wert hatten
       if (!r.warm) ex.rows.forEach((x, k) => { if (k > i && !x.done && !x.warm && x.kg === before) x.kg = v; });
     }
   }
-  if (reps) { const v = parseInt(reps.value, 10); if (v >= 0) ex.rows[i].reps = v; }
+  if (reps) { const v = parseInt(reps.value, 10); if (v >= 0 && v <= MAX_WDH) ex.rows[i].reps = v; else ok = false; }
+  return ok;
+}
+const badInput = () => toast('Bitte prüfen: Gewicht ab 0 kg, Wiederholungen 0 bis ' + MAX_WDH);
+// Übernimmt getippte Werte, ohne die Ansicht neu aufzubauen: sonst verschwindet das Ziel des nächsten Tipps, bevor er ankommt
+function typedIntoRow() {
+  const ok = readInputsIntoRow(); save();
+  if (ok === false) { badInput(); return; }
+  const ex = curEx(), i = curRowIndex(ex), kg = $('#in-kg'), reps = $('#in-reps');
+  if (i < 0) return;
+  if (kg) { kg.value = fmtIn(ex.rows[i].kg); const n = bigNumStyle(kg.value).match(/\d+px/); kg.style.fontSize = n ? n[0] : ''; }
+  if (reps) reps.value = ex.rows[i].reps;
+  document.querySelectorAll('.sets .swipe > .tr').forEach((tr, k) => {
+    const x = ex.rows[k], v = tr.querySelectorAll('.val'); if (!x || v.length < 2) return;
+    if (kg) v[0].textContent = fmtKg(x.kg);
+    v[1].textContent = x.reps;
+  });
 }
 
 /* ---------- Wischen zum Löschen (wie in iOS) ---------- */
@@ -1816,7 +1849,7 @@ document.addEventListener('click', (ev) => {
       } else r.reps = Math.max(0, r.reps + parseInt(d.d, 10));
       save(); render(); return;
     }
-    case 'complete': readInputsIntoRow(); completeSet(); render(); return;
+    case 'complete': if (readInputsIntoRow() === false) { badInput(); return; } completeSet(); render(); return;
     case 'deload': {
       readInputsIntoRow();
       const ex = curEx(), step = ex.cfg.steigerung || 2.5;
@@ -1910,7 +1943,7 @@ document.addEventListener('click', (ev) => {
     case 'finish': readInputsIntoRow(); if (!A().endAt) A().endAt = Date.now(); ui.sheet = null; ui.finishing = true; ui.stars = 0; save(); render(); window.scrollTo(0, 0); return;
     case 'back-to-workout': delete A().endAt; save(); ui.finishing = false; render(); return;
     case 'abort':
-      ask('Training abbrechen? Die Sätze dieses Trainings werden nicht gespeichert.', 'Abbrechen', { danger: true, cancel: 'Weiter trainieren' })
+      ask('Training abbrechen? Die Sätze dieses Trainings werden nicht gespeichert.', 'Verwerfen', { danger: true, cancel: 'Weiter trainieren' })
         .then((ok) => { if (ok) { D.active = null; ui.sheet = null; save(); releaseWakeLock(); render(); } });
       return;
     case 'star': ui.stars = +d.n; render(); return;
@@ -1927,17 +1960,17 @@ document.addEventListener('click', (ev) => {
     case 'demo-load': loadDemo(); return;
     case 'demo-remove': ask('Beispieldaten entfernen? Der Beispielplan bleibt, damit du direkt loslegen kannst. Du kannst aber auch deinen eigenen Plan importieren.', 'Entfernen', { danger: true }).then((ok) => { if (ok) removeDemo(); }); return;
     case 'analyse-ex': return;
-    case 'w-step': { const inp = $('#in-weight'); const v = parseNum(inp.value) ?? 75; inp.value = fmtKg(Math.max(0, Math.round((v + parseFloat(d.d)) * 10) / 10)); return; }
+    case 'w-step': { const inp = $('#in-weight'); const v = parseNum(inp.value) ?? 75; inp.value = fmtIn(Math.max(0, Math.round((v + parseFloat(d.d)) * 10) / 10)); return; }
     case 'w-save': {
       if (blockedByDemo()) return;
       const v = parseNum($('#in-weight').value);
-      if (v == null || v < 20 || v > 400) { toast('Bitte ein gültiges Gewicht eingeben'); return; }
+      if (v == null || v < 20 || v > 400) { render(); toast('Nicht gespeichert: bitte 20 bis 400 kg eingeben'); return; }
       const today = dayKey(Date.now()); D.weights = D.weights.filter((w) => w.date !== today);
       D.weights.push({ date: today, kg: Math.round(v * 10) / 10 }); D.weights.sort((a, b) => (a.date < b.date ? -1 : 1));
       save(); render(); toast('Gewicht gespeichert'); return;
     }
     case 'w-del': if (blockedByDemo()) return; ask('Eintrag löschen?', 'Löschen', { danger: true }).then((ok) => { if (ok) { D.weights = D.weights.filter((w) => w.date !== d.date); save(); render(); } }); return;
-    case 'goal-save': { if (blockedByDemo()) return; const v =parseNum($('#in-goal').value); D.settings.zielGewicht = v && v > 20 ? v : null; save(); render(); toast(v ? 'Ziel gespeichert' : 'Ziel entfernt'); return; }
+    case 'goal-save': { if (blockedByDemo()) return; const raw = $('#in-goal').value.trim(), v = parseNum(raw); if (raw && (v == null || v < 20 || v > 400)) { render(); toast('Nicht gespeichert: bitte 20 bis 400 kg eingeben'); return; } D.settings.zielGewicht = raw ? Math.round(v * 10) / 10 : null; save(); render(); toast(raw ? 'Ziel gespeichert' : 'Ziel entfernt'); return; }
     case 'modus': D.settings.modus = d.v; save(); render(); return;
     case 'set-next': D.settings.naechstes = d.id; save(); render(); return;
     case 'wday': { const t = D.plan.trainings[+d.t]; const i = t.wochentage.indexOf(d.d); if (i >= 0) t.wochentage.splice(i, 1); else t.wochentage.push(d.d); save(); render(); return; }
@@ -1959,7 +1992,7 @@ document.addEventListener('change', (ev) => {
   else if (act === 'ton') { D.settings.ton = el.checked; save(); }
   else if (act === 'auto-warm') { D.settings.autoWarm = el.checked; save(); render(); }
   else if (act === 'kraft-gewicht') { D.settings.kraftGewicht = el.checked; save(); render(); }
-  else if (el.id === 'in-kg' || el.id === 'in-reps') { readInputsIntoRow(); save(); render(); }
+  else if (el.id === 'in-kg' || el.id === 'in-reps') typedIntoRow();
 });
 document.addEventListener('input', (ev) => { if (ev.target.id === 'ex-q') filterExList(ev.target.value); else if (ev.target.id === 'in-sess-note') ui.sessNote = ev.target.value; });
 document.addEventListener('keydown', (ev) => {
