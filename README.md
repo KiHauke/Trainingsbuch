@@ -29,7 +29,7 @@ Alle Trainings- und Körperdaten bleiben auf dem Gerät. In diesem Repository li
 
 ## Übungs-Animationen
 
-Zu jeder Übung der Bibliothek gibt es eine kleine Animation als Strichfigur und vier kurze Ausführungshinweise. Sie erscheinen im Training unter „So geht's“ und in der Bibliothek. Die Animationen sind in `anim.js` beschrieben. Wer auf dem iPhone „Bewegung reduzieren“ eingeschaltet hat, sieht ein Standbild mit Start- und Endstellung.
+Zu jeder Übung der Bibliothek gibt es eine Animation und kurze Ausführungshinweise. 12 Übungen laufen als drehbare 3D-Animation mit eingefärbten Muskeln (Ordner `uebungen3d`), die übrigen als Strichfigur. Sie erscheinen im Training unter „So geht's“ und in der Bibliothek. Die Strichfiguren und alle Hinweise stehen in `anim.js`, die 3D-Übungen in `uebungen3d/uebungen3d.js`. Wer auf dem iPhone „Bewegung reduzieren“ eingeschaltet hat, sieht ein Standbild.
 
 Die Hinweise geben die üblichen Technik-Empfehlungen anerkannter Quellen wieder. Sie ersetzen keine Einweisung durch einen Trainer und keinen ärztlichen Rat; bei Schmerzen die Übung abbrechen.
 
@@ -41,10 +41,27 @@ Quellen:
 - Les Mills und Healthline: aufrechtes Rudern nur bis zur unteren Brust, Ellbogen nicht über Schulterhöhe
 - Herstellerhinweise zu Laufband, Stepper und Ergometer: nicht an den Haltegriffen abstützen, Sattelhöhe mit leicht gebeugtem Knie
 
+Quellen der 3D-Übungen:
+
+- Brustpresse (Maschine): [Muscle & Strength](https://www.muscleandstrength.com/exercises/hammer-strength-bench-press.html), [American Council on Exercise](https://www.acefitness.org/resources/everyone/exercise-library/19/chest-press/)
+- Latzug: [American Council on Exercise](https://www.acefitness.org/resources/everyone/exercise-library/158/seated-lat-pulldown/), [Andersen u. a. 2014](https://pubmed.ncbi.nlm.nih.gov/24662157/), [National Academy of Sports Medicine](https://www.nasm.org/resource-center/blog/training/the-biomechanics-of-the-lat-pulldown-muscles-grip-and-form), [ExRx](https://exrx.net/WeightExercises/LatissimusDorsi/CBFrontPulldown), [StrengthLog](https://www.strengthlog.com/lat-pulldown-with-pronated-grip/)
+- Schrägbankdrücken (KH): [Rodríguez-Ridao u. a. 2020](https://pmc.ncbi.nlm.nih.gov/articles/PMC7579505), [American Council on Exercise](https://www.acefitness.org/resources/everyone/exercise-library/25/incline-chest-press/), [Free Exercise DB](https://github.com/yuhonas/free-exercise-db/tree/main/exercises/Incline_Dumbbell_Press)
+- Überkopf-Trizepsstrecken am Kabel: [StrengthLog](https://www.strengthlog.com/overhead-cable-triceps-extension/), [Free Exercise DB](https://github.com/yuhonas/free-exercise-db/tree/main/exercises/Cable_Rope_Overhead_Triceps_Extension)
+- Rudermaschine: [Trainerin Kathryn Alexander, gleiches Gerät](https://www.kathrynalexander.com/how-to-do-the-hammer-strength-iso-row/), [Fitbod](https://fitbod.me/exercises/hammerstrength-iso-row), [Free Exercise DB](https://github.com/yuhonas/free-exercise-db/tree/main/exercises/Leverage_Iso_Row)
+- Preacher Curls (Maschine): [Breaking Muscle](https://breakingmuscle.com/preacher-curl/), [BodySpec](https://www.bodyspec.com/blog/post/preacher_curl_proper_form_muscles_worked_and_variations), [Free Exercise DB](https://github.com/yuhonas/free-exercise-db/tree/main/exercises/Machine_Preacher_Curls)
+- Seitheben am Kabel: [StrengthLog](https://www.strengthlog.com/cable-lateral-raise/), [Larsen u. a. 2025](https://www.frontiersin.org/journals/physiology/articles/10.3389/fphys.2025.1611468/full)
+- Fahrradergometer: [Übersichtsarbeit zur Sitzposition 2022](https://pmc.ncbi.nlm.nih.gov/articles/PMC9219349), [Free Exercise DB](https://github.com/yuhonas/free-exercise-db/tree/main/exercises/Bicycling_Stationary)
+- Adduktoren (Maschine): [PureGym](https://www.puregym.com/exercises/legs/inner-outer-thigh/seated-hip-adduction/), [StrengthLog](https://www.strengthlog.com/hip-adduction-machine/), [Free Exercise DB](https://github.com/yuhonas/free-exercise-db/tree/main/exercises/Thigh_Adductor)
+- Beinbeuger: [American Council on Exercise](https://www.acefitness.org/resources/everyone/exercise-library/153/lying-hamstrings-curl/), [National Academy of Sports Medicine](https://www.nasm.org/resource-center/exercise-library/lying-leg-curl), [Free Exercise DB](https://github.com/yuhonas/free-exercise-db/tree/main/exercises/Lying_Leg_Curls)
+- Beinstrecker: [StrengthLog](https://www.strengthlog.com/leg-extension/), [Free Exercise DB](https://github.com/yuhonas/free-exercise-db/tree/main/exercises/Leg_Extensions)
+- Wadenheben: [Kinoshita u. a. 2023](https://pmc.ncbi.nlm.nih.gov/articles/PMC10753835), [StrengthLog](https://www.strengthlog.com/standing-calf-raise/), [Free Exercise DB](https://github.com/yuhonas/free-exercise-db/tree/main/exercises/Standing_Calf_Raises)
+
+Das Körpermodell stammt aus [MakeHuman](http://www.makehumancommunity.org/) (CC0), die 3D-Darstellung nutzt [three.js](https://threejs.org/) (MIT-Lizenz).
+
 ## Veröffentlichen mit GitHub Pages
 
 1. Neues öffentliches Repository anlegen, z. B. `trainingsbuch`.
-2. Alle Dateien aus diesem Ordner hochladen (auch den Ordner `icons`).
+2. Alle Dateien aus diesem Ordner hochladen (auch die Ordner `icons` und `uebungen3d`).
 3. Im Repository: **Settings → Pages → Branch: main, Ordner: / (root) → Save**.
 4. Nach ein bis zwei Minuten ist die App unter `https://<dein-name>.github.io/trainingsbuch/` erreichbar.
 

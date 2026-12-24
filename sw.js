@@ -1,5 +1,5 @@
 /* Offline-Cache: alle App-Dateien werden beim ersten Öffnen gespeichert. */
-const CACHE = 'trainingsbuch-1.0.22';
+const CACHE = 'trainingsbuch-1.0.23';
 const FILES = [
   './',
   'index.html',
@@ -8,6 +8,21 @@ const FILES = [
   'app.js',
   'beispielplan.json',
   'manifest.webmanifest',
+  'uebungen3d/three.min.js',
+  'uebungen3d/koerper.js',
+  'uebungen3d/uebungen3d.js',
+  'uebungen3d/brustpresse.webp',
+  'uebungen3d/latzug.webp',
+  'uebungen3d/schraegbank.webp',
+  'uebungen3d/trizeps.webp',
+  'uebungen3d/rudern.webp',
+  'uebungen3d/preacher.webp',
+  'uebungen3d/seitheben.webp',
+  'uebungen3d/fahrrad.webp',
+  'uebungen3d/adduktoren.webp',
+  'uebungen3d/beinbeuger.webp',
+  'uebungen3d/beinstrecker.webp',
+  'uebungen3d/wadenheben.webp',
   'icons/icon-180.png',
   'icons/icon-192.png',
   'icons/icon-512.png',

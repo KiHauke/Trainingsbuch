@@ -1,4 +1,5 @@
 /* Trainingsbuch – Übungs-Animationen
+   12 Übungen laufen als 3D-Animation (siehe „3D-Übungen“ unten), alle anderen als Strichfigur.
    Strichfigur aus Gelenkpunkten. Jede Übung beschreibt ihre Bewegung als Funktion f(t) für t von 0 (Start) bis 1 (Endstellung).
    Seitenansicht: die Figur schaut nach rechts. Vorderansicht: für Bewegungen zur Seite (Seitheben, Abduktoren …).
    Winkel in Grad, 0 = nach rechts, 90 = nach unten (Bildschirmkoordinaten). Boden bei y = 150. */
@@ -162,7 +163,7 @@ Q['Bankdrücken (KH)'] = { view: V_LOW, f: benchLie(0, [64, 42], [72, 86], 1, db
 Q['Schrägbankdrücken (LH)'] = { view: '0 0 200 160', f: benchLie(35, [70, 20], [76, 70], 1, barF), phases: P_DOWN, tm: TM_ECC,
   cues: ['Bank auf etwa 30 bis 45 Grad stellen, steiler verlagert die Arbeit auf die vorderen Schultern.', 'Schulterblätter zurück, Rücken bleibt an der Lehne, Füße fest am Boden.', 'Stange kontrolliert zur oberen Brust senken.', 'Senkrecht nach oben drücken, ohne die Ellbogen durchzudrücken.'] };
 Q['Schrägbankdrücken (KH)'] = { view: '0 0 200 160', f: benchLie(35, [68, 20], [72, 72], 1, dbF), phases: P_DOWN, tm: TM_ECC,
-  cues: ['Bank auf etwa 30 bis 45 Grad stellen.', 'Schulterblätter zurück und nach unten, Rücken an der Lehne.', 'Hanteln seitlich der oberen Brust senken, Unterarme senkrecht.', 'Kontrolliert nach oben drücken, nicht mit Schwung.'] };
+  cues: ['Bank auf etwa 30 Grad stellen, Füße fest auf den Boden.', 'Schulterblätter zusammenziehen und auf der Bank lassen.', 'Hanteln langsam seitlich neben die obere Brust senken. Ellbogen bleiben unter den Handgelenken.', 'Nach oben drücken, bis die Arme gestreckt über der Brust stehen.'] };
 Q['Negativbankdrücken'] = { view: V_LOW, f: benchLie(-15, [62, 34], [74, 82], 1, barF), phases: P_DOWN, tm: TM_ECC,
   cues: ['Beine sicher unter den Polstern einhaken, erst dann zurücklegen.', 'Nur mit Sicherung oder Helfer trainieren, weil der Kopf tiefer liegt.', 'Stange zur unteren Brust senken.', 'Kontrolliert nach oben drücken.'] };
 Q['Bankdrücken (Multipresse)'] = { view: V_LOW, f: (t) => { const R = benchLie(0, [70, 42], [76, 84], 1)(t); R.back = G.rail(66, 20, 150) + G.rail(86, 20, 150) + R.back; R.front = G.plate(R.A[0].h); return R; }, phases: P_DOWN, tm: TM_ECC,
@@ -170,7 +171,7 @@ Q['Bankdrücken (Multipresse)'] = { view: V_LOW, f: (t) => { const R = benchLie(
 const pressMachine = (hA, hB, ta, lever) => seated(ta, (R, t) => { const h = mixP(hA, hB, t); return { A: [armTo(R.sh, h, 1)], front: G.handle(h) }; },
   (R, t) => ({ back: G.pad([R.hip[0] - 14, R.hip[1] - 4], pol([R.hip[0] - 12, R.hip[1] - 4], ta - 2, 50)) + G.frame([170, 150], [170, 30]) + G.thin(lever, R.A[0].h) + G.stack(170, 120, t * 16) }));
 Q['Brustpresse (Maschine)'] = { view: '0 0 200 160', f: pressMachine([88, 66], [128, 64], -95, [160, 30]), phases: P_PUSH,
-  cues: ['Sitz so einstellen, dass die Griffe etwa auf Brusthöhe sind.', 'Rücken an der Lehne, Schulterblätter zurück.', 'Griffe nach vorn drücken, bis die Arme fast gestreckt sind.', 'Langsam zurückführen, bis du eine leichte Dehnung in der Brust spürst.'] };
+  cues: ['Flach auf die Bank legen, sodass die Griffe knapp unterhalb der Schulterhöhe über der Brust sind.', 'Kopf, Schultern und Gesäß liegen auf, die Füße stehen fest auf dem Boden.', 'Schulterblätter nach hinten und unten ziehen und so auf der Bank lassen.', 'Griffe nach oben drücken, bis die Arme fast gestreckt sind. Handgelenke gerade halten.', 'Langsam senken, bis die Griffe knapp über der Brust sind.'] };
 Q['Schrägbank-Brustpresse (Maschine)'] = { view: '0 -10 200 170', f: pressMachine([86, 58], [120, 26], -100, [165, 0]), phases: P_PUSH,
   cues: ['Sitz so einstellen, dass die Griffe etwa auf Höhe der oberen Brust sind.', 'Rücken an der Lehne, Schulterblätter zurück.', 'Schräg nach oben drücken, bis die Arme fast gestreckt sind.', 'Langsam zurückführen, nicht ablegen.'] };
 // Butterfly: von vorn gesehen. Oberarme etwa waagerecht, Unterarme an den Polstern, die Arme kommen vor der Brust zusammen
@@ -280,7 +281,7 @@ Q['Latzug'] = { view: '0 -26 200 186', f: latMachine((R, t) => {
   const S = R.sh, ang = Math.PI * 0.92 * t;
   return { A: [{ e: [S[0] + 4 - 9 * t, S[1] - 30 * Math.cos(ang)], h: [S[0] + 11 - t, S[1] - 58 + 66 * t] }] };
 }, latBar), phases: P_PULL,
-  cues: ['Oberschenkel fest unter das Polster, Oberkörper leicht nach hinten lehnen.', 'Stange etwas breiter als schulterbreit greifen.', 'Brust raus, Schultern nach unten ziehen und die Stange zur oberen Brust führen.', 'Langsam zurück, bis die Arme fast gestreckt sind.'] };
+  cues: ['Knierolle fest auf die Oberschenkel stellen, Füße flach auf den Boden.', 'Stange im Obergriff fassen, etwa anderthalbmal so breit wie die Schultern.', 'Leicht zurücklehnen und so bleiben. Nicht mit dem Oberkörper Schwung holen.', 'Zuerst die Schultern nach unten ziehen, dann die Ellbogen nach unten führen, bis die Stange kurz vor der oberen Brust ist.', 'Langsam zurück, bis die Arme gestreckt sind und die Schultern leicht mit nach oben gehen.'] };
 Q['Latzug eng (V-Griff)'] = { view: '0 -26 200 186', f: latMachine((R, t) => { const h = mixP([R.sh[0] + 10, R.sh[1] - 56], [R.sh[0] + 14, R.sh[1] + 8], ease(t)); return { A: [armTo(R.sh, h, 1)] }; }, (h) => G.handle(h, 90, 5)), phases: P_PULL,
   cues: ['Oberschenkel fest unter das Polster, V-Griff mit beiden Händen fassen.', 'Oberkörper leicht nach hinten lehnen, Brust raus.', 'Griff zur oberen Brust ziehen, Ellbogen dicht am Körper nach unten.', 'Langsam zurück, bis die Arme fast gestreckt sind.'] };
 Q['Latzug im Untergriff'] = { view: '0 -26 200 186', f: latMachine((R, t) => { const h = mixP([R.sh[0] + 10, R.sh[1] - 56], [R.sh[0] + 14, R.sh[1] + 8], ease(t)); return { A: [armTo(R.sh, h, 1)] }; }, (h) => G.bar(h, 0, 14)), phases: P_PULL,
@@ -296,7 +297,7 @@ Q['Rudern am Kabel'] = { view: '0 30 200 130', f: (t) => {
   cues: ['Aufrecht sitzen, Füße auf den Stützen, Knie leicht gebeugt.', 'Rücken gerade, nicht nach hinten schaukeln.', 'Griff zum Bauch ziehen, Ellbogen dicht am Körper, Schulterblätter zusammen.', 'Langsam zurück, bis die Arme gestreckt sind.'] };
 Q['Rudermaschine'] = { view: '0 0 200 160', f: seated(-90, (R, t) => { const h = mixP([R.sh[0] + 54, R.sh[1] + 8], [R.sh[0] + 10, R.sh[1] + 22], ease(t)); return { A: [armTo(R.sh, h, 1)], front: G.handle(h) }; },
   (R) => ({ back: G.pad([R.sh[0] + 12, R.sh[1] + 2], [R.sh[0] + 12, R.sh[1] + 36], 9) + G.frame([R.sh[0] + 16, R.sh[1] + 20], [160, R.sh[1] + 20], [160, 150]) })), phases: P_PULL,
-  cues: ['Sitz so einstellen, dass die Griffe etwa auf Brusthöhe sind, Brust ans Polster.', 'Aufrecht bleiben, die Brust bleibt am Polster.', 'Griffe zum Körper ziehen, Schulterblätter zusammen.', 'Langsam zurück, bis die Arme gestreckt sind.'] };
+  cues: ['Sitz so einstellen, dass die Hände am Ende auf Höhe der Brustmitte sind.', 'Aufrecht ans Polster setzen, Füße fest auf den Boden.', 'Zuerst die Schultern zurückziehen, dann die Ellbogen nah am Körper nach hinten führen.', 'Hinten kurz halten, die Brust ist offen.', 'Langsam die Arme strecken und die Schultern vorn etwas mitgehen lassen.'] };
 const rowHinge = (barFn, taA = -30, taB = -30, grip = 'bar') => hinge([82, 74], [82, 74], 180 + taA, 180 + taB, (R, t) => {
   const h = barFn(R, t);
   return { A: [armTo(R.sh, h, 1)] };
@@ -435,7 +436,7 @@ const sideRaise = (B, t, both = true) => {
 Q['Seitheben (KH)'] = { view: '0 -40 200 196', f: frontStand((B, t) => { const arms = sideRaise(B, t); return { arms, front: G.dbV(arms[0].h, 0) + G.dbV(arms[1].h, 0) }; }), phases: P_LIFT,
   cues: ['Aufrecht stehen, Hanteln seitlich, Ellbogen leicht gebeugt.', 'Schultern unten lassen, Bauch fest.', 'Arme seitlich bis etwa auf Schulterhöhe heben, nicht höher.', 'Langsam senken, ohne Schwung zu holen.'] };
 Q['Seitheben am Kabel'] = { view: '0 -40 200 196', f: frontStand((B, t) => { const arms = sideRaise(B, t, false); return { arms, front: G.handle(arms[0].h, 90, 4) }; }, (B, t, R) => tower(14, 120) + G.wheel([18, 138]) + G.cable([18, 138], R.arms[0].h)), phases: P_LIFT,
-  cues: ['Seitlich neben den unteren Kabelzug stellen, Griff mit der äußeren Hand fassen.', 'Aufrecht stehen, Ellbogen leicht gebeugt.', 'Arm seitlich bis etwa auf Schulterhöhe heben.', 'Langsam zurückführen, das Kabel bleibt gespannt.'] };
+  cues: ['Seitlich neben den unteren Zug stellen und den Griff mit der äußeren Hand nehmen.', 'Aufrecht stehen, mit der anderen Hand am Gerät festhalten.', 'Arm mit leicht gebeugtem Ellbogen seitlich heben, bis der Oberarm waagerecht ist.', 'Langsam senken. Danach die Seite wechseln.'] };
 Q['Seitheben (Maschine)'] = { view: '0 -20 200 176', f: (t) => {
   const B = frontBody([100, 100]), k = ease(t);
   const eR = [mix(124, 144, k), mix(76, 56, k)], eL = [mix(76, 56, k), mix(76, 56, k)];
@@ -540,7 +541,7 @@ const preacher = (gear, machine) => (t) => {
 const preacherCues = ['Sitz so einstellen, dass die Achseln am oberen Rand des Pults liegen.', 'Die Oberarme liegen ganz auf dem Polster und bleiben dort.', 'Gewicht hochbeugen, ohne die Schultern nach vorn zu ziehen.', 'Langsam ablassen, bis der Arm fast gestreckt ist; unten nicht durchdrücken und nicht abfedern.'];
 Q['Preacher Curls (SZ)'] = { view: '0 0 200 160', f: preacher(G.plate), phases: P_CURL, cues: preacherCues };
 Q['Preacher Curls (KH)'] = { view: '0 0 200 160', f: preacher(G.db), phases: P_CURL, cues: preacherCues };
-Q['Preacher Curls (Maschine)'] = { view: '0 0 200 160', f: preacher(null, true), phases: P_CURL, cues: preacherCues };
+Q['Preacher Curls (Maschine)'] = { view: '0 0 200 160', f: preacher(null, true), phases: P_CURL, cues: ['Sitz so einstellen, dass die Achseln am oberen Rand des Polsters liegen.', 'Oberarme ganz auflegen und liegen lassen.', 'Griffe nach oben beugen, Handgelenke gerade halten.', 'Langsam senken, bis die Arme fast gestreckt sind.'] };
 Q['Konzentrationscurls'] = { view: '0 0 200 160', f: (t) => {
   const R = body([80, 110], -62), k = ease(t); R.hd = -48;
   R.L = [legTo(R.hip, [124, 145])];
@@ -596,7 +597,7 @@ Q['Überkopf-Trizepsstrecken am Kabel'] = { view: '0 -40 200 196', f: (t) => {
   R.front = G.rope(R.A[0].h);
   return R;
 }, phases: ['Strecken', 'Kurz halten', 'Langsam beugen', 'Hinter dem Kopf'],
-  cues: ['Mit dem Rücken zum Kabelzug, Schrittstellung, leicht nach vorn lehnen.', 'Die Oberarme zeigen nach vorn oben und bleiben ruhig.', 'Arme nach vorn oben strecken.', 'Langsam beugen, bis du eine Dehnung im Trizeps spürst.'] };
+  cues: ['Seil am unteren Zug einhängen und mit dem Rücken zum Gerät stellen.', 'Schrittstellung, Oberkörper leicht nach vorn, Bauch fest.', 'Oberarme neben den Ohren halten. Nur die Unterarme bewegen sich.', 'Arme nach oben strecken, dann langsam beugen, bis der Trizeps gedehnt ist.'] };
 Q['Überkopf-Trizepsdrücken (KH)'] = { view: '0 -50 200 206', f: (t) => {
   const R = body([82, 108], -92), k = ease(t);
   R.L = [legTo(R.hip, [124, 145])];
@@ -739,7 +740,7 @@ Q['Beinstrecker'] = { view: '0 20 200 140', f: seated(-96, (R, t) => {
   const k = ease(t), kn = pol(R.hip, 0, LEN.TH), a = pol(kn, mix(95, 2, k), LEN.SH);
   return { L: [{ k: kn, a, toe: pol(a, mix(5, -85, k), LEN.FT) }], A: [armTo(R.sh, [R.hip[0] + 8, R.hip[1] + 4], 1)], front: '<circle cx="' + f1(a[0] - 3) + '" cy="' + f1(a[1] + 4) + '" r="5" class="pad3"/>' };
 }, (R) => ({ back: G.pad([R.hip[0] - 12, R.hip[1] - 4], [R.hip[0] - 16, R.hip[1] - 54]) + G.frame([R.hip[0] + 42, R.hip[1] + 4], [R.hip[0] + 42, 150]) })), phases: ['Strecken', 'Kurz halten', 'Langsam senken', 'Unten'],
-  cues: ['Sitz so einstellen, dass das Knie auf Höhe des Drehpunkts ist; das Polster liegt vorn am Unterschenkel über dem Fuß.', 'Rücken an der Lehne, Griffe festhalten.', 'Beine strecken und oben kurz halten.', 'Langsam senken, das Gewicht nicht ablegen.'] };
+  cues: ['Lehne so einstellen, dass die Knie auf Höhe der Drehachse sind.', 'Rücken an die Lehne, an den Griffen festhalten.', 'Beine strecken, ohne die Knie zu überstrecken, und kurz halten.', 'Langsam senken und das Gewicht nicht ablegen.'] };
 Q['Beinbeuger'] = { view: '0 40 200 120', f: (t) => {
   const k = ease(t), hip = [100, 112], R = body(hip, 180); R.hd = 185;
   const kn = pol(hip, 0, LEN.TH), a = pol(kn, mix(-2, -110, k), LEN.SH);
@@ -749,7 +750,7 @@ Q['Beinbeuger'] = { view: '0 40 200 120', f: (t) => {
   R.front = '<circle cx="' + f1(a[0] + 2) + '" cy="' + f1(a[1] - 4) + '" r="5" class="pad3"/>';
   return R;
 }, phases: ['Beugen', 'Kurz halten', 'Langsam strecken', 'Gestreckt'],
-  cues: ['Bauchlings auf die Maschine, die Knie knapp über der Polsterkante.', 'Das Polster liegt hinten am Unterschenkel über der Ferse.', 'Fersen zum Gesäß beugen, die Hüfte bleibt auf dem Polster.', 'Langsam strecken, nicht abfedern.'] };
+  cues: ['Knie knapp hinter der Polsterkante, auf Höhe der Drehachse.', 'Rolle liegt über der Ferse am unteren Unterschenkel.', 'Fersen Richtung Gesäß beugen. Die Hüfte bleibt auf dem Polster.', 'Langsam strecken, bis die Beine fast gerade sind.'] };
 Q['Beinbeuger sitzend'] = { view: '0 20 200 140', f: seated(-96, (R, t) => {
   const k = ease(t), kn = pol(R.hip, 0, LEN.TH), a = pol(kn, mix(5, 115, k), LEN.SH);
   return { L: [{ k: kn, a, toe: pol(a, mix(-85, 10, k), LEN.FT) }], A: [armTo(R.sh, [R.hip[0] + 8, R.hip[1] + 4], 1)], front: '<circle cx="' + f1(a[0]) + '" cy="' + f1(a[1] + 5) + '" r="5" class="pad3"/><rect x="' + f1(kn[0] - 22) + '" y="' + f1(kn[1] - 13) + '" width="24" height="7" rx="3" class="pad3"/>' };
@@ -818,7 +819,7 @@ const adduct = (out) => (t) => {
 Q['Abduktoren (Maschine)'] = { view: '0 30 200 130', f: adduct(true), phases: ['Auseinander', 'Kurz halten', 'Langsam zurück', 'Zusammen'],
   cues: ['Aufrecht sitzen, Rücken an der Lehne, Polster liegen außen an den Knien.', 'Griffe festhalten, Bauch fest.', 'Beine nach außen drücken und kurz halten.', 'Langsam zurück, die Gewichte nicht aufschlagen lassen.'] };
 Q['Adduktoren (Maschine)'] = { view: '0 30 200 130', f: adduct(false), phases: ['Zusammendrücken', 'Kurz halten', 'Langsam öffnen', 'Offen'],
-  cues: ['Aufrecht sitzen, Polster liegen innen an den Knien.', 'Startweite so wählen, dass die Dehnung angenehm bleibt.', 'Beine zusammendrücken und kurz halten.', 'Langsam öffnen, ohne Schwung.'] };
+  cues: ['Rücken und Gesäß an die Lehne, Polster innen an die Knie.', 'Startweite so wählen, dass du nur eine leichte Dehnung spürst.', 'Beine gleichmäßig zusammendrücken und kurz halten.', 'Langsam öffnen. Das Gewicht nicht fallen lassen.'] };
 const calf = (seatedPose) => (t) => {
   const k = ease(t);
   if (seatedPose) {
@@ -840,7 +841,7 @@ const calf = (seatedPose) => (t) => {
   return R;
 };
 Q['Wadenheben'] = { view: '0 -20 200 176', f: calf(false), phases: ['Hochdrücken', 'Oben halten', 'Langsam senken', 'Dehnung'],
-  cues: ['Mit den Fußballen auf eine Stufe, die Fersen frei.', 'Aufrecht stehen, Knie gestreckt, aber nicht durchgedrückt.', 'So hoch wie möglich auf die Zehen drücken und kurz halten.', 'Langsam senken, bis die Fersen unter der Stufe sind und die Wade gedehnt ist.'] };
+  cues: ['Fußballen auf die Stufe, Fersen frei. Schultern unter die Polster.', 'Knie fast gestreckt lassen.', 'So hoch wie möglich auf die Fußballen drücken und kurz halten.', 'Langsam senken, bis die Fersen unter der Stufe sind und die Wade gedehnt ist.'] };
 Q['Wadenheben sitzend'] = { view: '0 30 200 130', f: calf(true), phases: ['Hochdrücken', 'Oben halten', 'Langsam senken', 'Dehnung'],
   cues: ['Sitzen, Fußballen auf der Stufe, das Polster liegt auf den Oberschenkeln über den Knien.', 'Fersen frei, Knie etwa 90 Grad gebeugt.', 'Fersen so hoch wie möglich drücken und kurz halten.', 'Langsam senken, bis die Wade gedehnt ist.'] };
 
@@ -969,7 +970,7 @@ Q['Fahrradergometer'] = { view: '0 0 200 160', loop: 1600, f: (t) => {
   R.back = G.pad([72, 92], [94, 92], 7) + G.frame([84, 96], [112, 128], [150, 50], [140, 54]) + G.frame([112, 128], [80, 150], [150, 150]) + '<circle cx="112" cy="128" r="17" class="wheelo"/>';
   return R;
 }, phases: null,
-  cues: ['Sattel so einstellen, dass das Knie unten im Pedaltritt noch leicht gebeugt ist.', 'Lenker so, dass die Ellbogen locker gebeugt sind und die Schultern unten bleiben.', 'Rund treten, die Knie zeigen nach vorn.', 'Stufe so wählen, dass du gleichmäßig weitertreten kannst.'] };
+  cues: ['Sattel so hoch stellen, dass das Knie unten noch leicht gebeugt ist, etwa 30 Grad.', 'Fußballen auf die Pedalachse stellen.', 'Oberkörper leicht nach vorn, Schultern und Arme locker.', 'Rund und gleichmäßig treten.'] };
 Q['Laufband'] = { view: '0 -30 200 186', loop: 900, f: (t) => {
   const a = t * Math.PI * 2, hip = [92, 63 + 2 * Math.abs(Math.sin(a))], R = body(hip, -84); R.hd = -84;
   const foot = (ph) => { const s = Math.sin(ph), c = Math.cos(ph); return [92 + 26 * c, 143 - Math.max(0, s) * 18]; };
@@ -1035,6 +1036,36 @@ Q['Seilspringen'] = { view: '0 -40 200 196', loop: 600, f: (t) => {
 }, phases: null,
   cues: ['Seillänge so wählen, dass die Griffe etwa bis unter die Achseln reichen, wenn du mittig auf dem Seil stehst.', 'Ellbogen nah am Körper, das Seil aus den Handgelenken drehen.', 'Nur knapp abspringen und auf den Fußballen landen.', 'Aufrecht bleiben, locker in den Knien.'] };
 
+/* ---------- 3D-Übungen ---------- */
+// Diese Übungen zeigt die App als drehbare 3D-Animation (Ordner uebungen3d). Der Wert ist der Dateiname des Vorschaubilds.
+// Die Strichfigur oben bleibt als Ersatz, falls ein Gerät kein WebGL kann oder das Laden scheitert.
+const UEB3D_BILD = {
+  'Brustpresse (Maschine)': 'brustpresse',
+  'Latzug': 'latzug',
+  'Schrägbankdrücken (KH)': 'schraegbank',
+  'Überkopf-Trizepsstrecken am Kabel': 'trizeps',
+  'Rudermaschine': 'rudern',
+  'Preacher Curls (Maschine)': 'preacher',
+  'Seitheben am Kabel': 'seitheben',
+  'Fahrradergometer': 'fahrrad',
+  'Adduktoren (Maschine)': 'adduktoren',
+  'Beinbeuger': 'beinbeuger',
+  'Beinstrecker': 'beinstrecker',
+  'Wadenheben': 'wadenheben',
+};
+const UEB3D_DATEIEN = ['uebungen3d/three.min.js', 'uebungen3d/koerper.js', 'uebungen3d/uebungen3d.js'];
+let ueb3dLaden = null, ueb3dAus = false;
+const ladeSkript = (src) => new Promise((ok, fehler) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => { s.remove(); fehler(new Error(src)); }; document.head.append(s); });
+function startUeb3d() {
+  const platz = document.querySelector('[data-ueb3d]');
+  if (!platz) return;
+  if (!ueb3dLaden) ueb3dLaden = UEB3D_DATEIEN.reduce((p, f) => p.then(() => ladeSkript(f)), Promise.resolve());
+  const zeige = () => { const p = document.querySelector('[data-ueb3d]'); if (p) window.UEB3D.einhaengen(p, p.dataset.ueb3d); };
+  const ersatz = () => { ueb3dAus = true; document.querySelectorAll('[data-ueb3d]').forEach((p) => { p.outerHTML = strichSvg(p.dataset.ueb3d, 'big'); }); startAnims(); };
+  if (window.UEB3D) { try { zeige(); } catch (e) { ersatz(); } return; }
+  ueb3dLaden.then(zeige).catch(() => { ueb3dLaden = null; ersatz(); });
+}
+
 /* ---------- Ausgabe ---------- */
 const ANIM = Q;
 const hasAnim = (name) => !!Q[name];
@@ -1053,7 +1084,13 @@ function animClock(A, ms) {
   return { t: 0, ph: 3 };
 }
 // Die Übungen bewegen sich mit ease innerhalb der Bausteine; hier läuft t linear
-const animSvg = (name, cls) => '<svg class="anim ' + (cls || '') + '" viewBox="' + Q[name].view + '" data-anim="' + name.replace(/"/g, '&quot;') + '" role="img" aria-label="Animation: ' + name.replace(/"/g, '&quot;') + '"></svg>';
+const strichSvg = (name, cls) => '<svg class="anim ' + (cls || '') + '" viewBox="' + Q[name].view + '" data-anim="' + name.replace(/"/g, '&quot;') + '" role="img" aria-label="Animation: ' + name.replace(/"/g, '&quot;') + '"></svg>';
+function animSvg(name, cls) {
+  const bild = UEB3D_BILD[name];
+  if (!bild || ueb3dAus) return strichSvg(name, cls);
+  const src = 'uebungen3d/' + bild + '.webp';
+  return cls === 'small' ? '<img class="anim small" src="' + src + '" alt="">' : '<div class="u3" data-ueb3d="' + name + '"><div class="u3-warten"><img src="' + src + '" alt=""><span>3D-Ansicht lädt …</span></div></div>';
+}
 let animOn = false;
 function animLoop(ms) {
   const els = document.querySelectorAll('svg[data-anim]');
@@ -1073,4 +1110,4 @@ function animLoop(ms) {
   if (still) { animOn = false; return; }
   requestAnimationFrame(animLoop);
 }
-function startAnims() { if (!animOn && document.querySelector('svg[data-anim]')) { animOn = true; requestAnimationFrame(animLoop); } }
+function startAnims() { startUeb3d(); if (!animOn && document.querySelector('svg[data-anim]')) { animOn = true; requestAnimationFrame(animLoop); } }
